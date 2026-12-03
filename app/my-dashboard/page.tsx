@@ -5,7 +5,7 @@ import type { Metadata } from "next";
 import UserDashboardClient from "@/app/components/UserDashboardClient";
 
 export const metadata: Metadata = {
-    title: "My Dashboard | Shayariprime",
+    title: "My Dashboard",
     robots: { index: false, follow: false },
 };
 

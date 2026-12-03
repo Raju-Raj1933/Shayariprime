@@ -6,10 +6,21 @@ export default function robots(): MetadataRoute.Robots {
             {
                 userAgent: "*",
                 allow: "/",
-                disallow: ["/dashboard", "/my-dashboard", "/add-post", "/api/", "/admin/"],
+                disallow: [
+                    "/dashboard",
+                    "/my-dashboard",
+                    "/add-post",
+                    "/api/",
+                    "/admin/",
+                    "/verify",
+                    "/verify-email",
+                    "/forgot-password",
+                    "/reset-password",
+                    "/login",
+                ],
             },
         ],
-        sitemap: "https://shayariprime.com/sitemap.xml",
-        host: "https://shayariprime.com",
+        sitemap: "https://www.shayariprime.com/sitemap.xml",
+        host: "https://www.shayariprime.com",
     };
 }

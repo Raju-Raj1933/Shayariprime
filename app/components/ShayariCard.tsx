@@ -9,7 +9,6 @@ import {
     Eye,
     MessageCircle,
 } from "lucide-react";
-import { useSession } from "next-auth/react";
 import toast from "react-hot-toast";
 import { likePost } from "@/app/actions/postActions";
 import { useViewTracker } from "@/app/hooks/useViewTracker";
@@ -21,6 +20,8 @@ const CommentsSection = lazy(() => import("./CommentsSection"));
 interface ShayariCardProps {
     post: PostData;
     index?: number;
+    /** userId passed from parent Grid (single useSession call) */
+    userId?: string;
     /** Controlled by parent ShayariGrid for accordion behaviour */
     showComments?: boolean;
     onCommentToggle?: (postId: string) => void;
@@ -30,29 +31,37 @@ const categoryConfig = {
     sad: { label: "दर्द", className: "badge-sad", color: "#93c5fd", emoji: "💔" },
     romantic: { label: "रोमांस", className: "badge-romantic", color: "#f9a8d4", emoji: "🌹" },
     motivational: { label: "प्रेरणा", className: "badge-motivational", color: "#fcd34d", emoji: "✨" },
+    mix: { label: "शुभकामना / Mix", className: "badge-mix", color: "#6ee7b7", emoji: "🎉" },
 };
 
 /**
  * Inject Cloudinary fetch-time transforms into any Cloudinary URL.
+ * w_400 matches actual rendered size (33vw desktop ≈ 416px, mobile ≈ 360px).
+ * q_60 provides good visual quality at ~50% smaller file size vs q_auto.
  */
 function getCloudinaryUrl(url: string): string {
     if (!url || !url.includes("cloudinary.com")) return url;
-    if (url.includes("w_600")) return url;
-    return url.replace("/upload/", "/upload/w_600,c_fill,g_auto,f_auto,q_auto/");
+    if (url.includes("w_400")) return url;
+    return url.replace("/upload/", "/upload/w_400,c_fill,g_auto,f_auto,q_60/");
 }
 
 export default function ShayariCard({
     post,
     index = 0,
+    userId = "",
     showComments = false,
     onCommentToggle,
 }: ShayariCardProps) {
-    const { data: session } = useSession();
-    const [likes, setLikes] = useState(post.likes?.length ?? 0);
-    const [isLiked, setIsLiked] = useState(
-        post.likes?.includes((session?.user as { id?: string })?.id ?? "") ?? false
-    );
+    const [likeOverride, setLikeOverride] = useState<{
+        forUserId: string;
+        liked: boolean;
+        count: number;
+    } | null>(null);
     const [isLiking, setIsLiking] = useState(false);
+
+    const activeOverride = likeOverride && likeOverride.forUserId === userId ? likeOverride : null;
+    const isLiked = activeOverride ? activeOverride.liked : (post.likes?.includes(userId) ?? false);
+    const likes = activeOverride ? activeOverride.count : (post.likes?.length ?? 0);
 
     const cat =
         categoryConfig[post.category as keyof typeof categoryConfig] ??
@@ -83,17 +92,23 @@ export default function ShayariCard({
 
     // ── Like ────────────────────────────────────────────────────────────────
     const handleLike = async () => {
-        if (!session?.user) { toast.error("Please login to like ❤️"); return; }
+        if (!userId) { toast.error("Please login to like ❤️"); return; }
         if (isLiking) return;
         setIsLiking(true);
         const newLiked = !isLiked;
-        setIsLiked(newLiked);
-        setLikes((p) => (newLiked ? p + 1 : p - 1));
+        const optimisticCount = newLiked ? likes + 1 : likes - 1;
+        setLikeOverride({ forUserId: userId, liked: newLiked, count: optimisticCount });
         if (newLiked) playLikeSound();
         const result = await likePost(post._id);
-        if (!result.success) {
-            setIsLiked(!newLiked);
-            setLikes((p) => (!newLiked ? p + 1 : p - 1));
+        if (result.success && typeof result.liked === "boolean") {
+            // Sync with actual server state
+            setLikeOverride({
+                forUserId: userId,
+                liked: result.liked,
+                count: typeof result.count === "number" ? result.count : optimisticCount,
+            });
+        } else if (!result.success) {
+            setLikeOverride({ forUserId: userId, liked: isLiked, count: likes });
             toast.error("Something went wrong");
         }
         setIsLiking(false);
@@ -125,8 +140,8 @@ export default function ShayariCard({
     return (
         <div
             ref={cardRef}
-            className={`flex flex-col h-full relative kv-card-in ${showComments ? 'z-50' : 'z-0'}`}
-            style={{ animationDelay: `${Math.min(index * 80, 500)}ms` }}
+            className={`flex flex-col h-full relative ${index === 0 ? '' : 'kv-card-in'} ${showComments ? 'z-50' : 'z-0'}`}
+            style={index > 0 ? { animationDelay: `${Math.min(index * 80, 500)}ms` } : undefined}
             aria-label={`${post.type === "kavita" ? "Kavita" : "Shayari"}: ${post.title}`}
         >
             {/* ════════════════════════════════
@@ -134,9 +149,10 @@ export default function ShayariCard({
             ════════════════════════════════ */}
             {/* Outer gradient border wrapper */}
             <div className="card-image-gradient-border rounded-2xl group overflow-hidden">
-                {/* inner wrapper — mobile: 400×360 ratio, desktop: fixed 500px height */}
+                {/* inner wrapper — fixed aspect ratio on ALL sizes to prevent image-load CLS */}
                 <div
-                    className="relative overflow-hidden rounded-[14px] bg-[#0f0a1e] w-full aspect-[400/360] md:aspect-auto md:h-[500px]"
+                    className="relative overflow-hidden rounded-[14px] bg-[#0f0a1e] w-full"
+                    style={{ aspectRatio: "4 / 3" }}
                 >
                     <Image
                         src={getCloudinaryUrl(post.image)}
@@ -144,9 +160,10 @@ export default function ShayariCard({
                         fill
                         className="object-cover object-top group-hover:scale-105 transition-transform duration-500"
                         sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                        priority={index < 2}
-                        fetchPriority={index < 2 ? "high" : "auto"}
-                        loading={index < 2 ? undefined : "lazy"}
+                        priority={index === 0}
+                        fetchPriority={index === 0 ? "high" : "auto"}
+                        loading={index === 0 ? undefined : "lazy"}
+                        unoptimized={index === 0}
                     />
 
                     {/* ── Top bar: Category badge LEFT + Eye counter RIGHT ── */}
@@ -165,7 +182,7 @@ export default function ShayariCard({
                         {/* View counter */}
                         <div className="flex items-center gap-1 text-xs text-white/80 bg-black/30 px-3 py-2 rounded-full" style={{ minHeight: "36px" }}>
                             <Eye size={12} />
-                            <span>{(post.views * 100).toLocaleString()}</span>
+                            <span>{post.views.toLocaleString()}</span>
                         </div>
                     </div>
 

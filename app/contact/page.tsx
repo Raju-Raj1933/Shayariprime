@@ -2,15 +2,30 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Mail, MapPin, MessageSquare } from 'lucide-react';
 import ContactForm from './ContactForm';
+import Breadcrumb from '@/app/components/Breadcrumb';
 
 export const metadata: Metadata = {
     title: 'Contact Us',
     description: 'Get in touch with Shayariprime for any queries, feedback, or suggestions.',
+    keywords: 'contact shayariprime, shayari feedback, hindi poetry contact, reach shayariprime',
+    alternates: { canonical: 'https://www.shayariprime.com/contact' },
+    openGraph: {
+        title: 'Contact Us | Shayariprime',
+        description: 'Get in touch with Shayariprime for any queries, feedback, or suggestions.',
+        url: 'https://www.shayariprime.com/contact',
+        type: 'website',
+        siteName: 'Shayariprime',
+        locale: 'hi_IN',
+    },
 };
 
 export default function ContactPage() {
     return (
         <div className="max-w-6xl mx-auto px-4 py-8 md:py-16">
+            {/* Breadcrumb */}
+            <div className="mb-4">
+                <Breadcrumb items={[{ label: 'Contact Us', href: '/contact' }]} />
+            </div>
 
             {/* Page Header */}
             <div className="text-center mb-12">
@@ -79,7 +94,7 @@ export default function ContactPage() {
                                 <li>General feedback</li>
                             </ul>
                             <p className="text-xs text-pink-300/80 italic mt-4">
-                                Your feedback helps us improve and provide better content related to <Link href="/" className="text-purple-400 hover:text-purple-300 underline underline-offset-2">Hindi Shayari</Link>, <Link href="/?category=romantic" className="text-pink-400 hover:text-pink-300 underline underline-offset-2">Romantic Shayari</Link>, <Link href="/?category=sad" className="text-purple-400 hover:text-purple-300 underline underline-offset-2">Sad Shayari</Link>, and emotional <Link href="/kavita" className="text-pink-400 hover:text-pink-300 underline underline-offset-2">Poetry in Hindi</Link>.
+                                Your feedback helps us improve and provide better content related to <Link href="/" className="text-purple-400 hover:text-purple-300 underline underline-offset-2">Hindi Shayari</Link>, <Link href="/category/romantic" className="text-pink-400 hover:text-pink-300 underline underline-offset-2">Romantic Shayari</Link>, <Link href="/category/sad" className="text-purple-400 hover:text-purple-300 underline underline-offset-2">Sad Shayari</Link>, and emotional <Link href="/kavita" className="text-pink-400 hover:text-pink-300 underline underline-offset-2">Poetry in Hindi</Link>.
                             </p>
                         </div>
                     </div>

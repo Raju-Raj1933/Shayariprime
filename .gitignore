@@ -46,3 +46,10 @@ next-env.d.ts
 DOCUMENTATION.md
 tsc-errors.txt
 *.log
+
+# Local scratch & personal files
+raju_kumar_resume.tex
+prompts/
+scripts/homepage_raw.html
+shayari-poster.html
+shayari_video_prompts.json

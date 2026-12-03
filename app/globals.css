@@ -119,6 +119,15 @@
     font-weight: 600;
   }
 
+  .badge-mix {
+    background-color: #064e3b;
+    background-image: linear-gradient(135deg, #064e3b, #0f766e);
+    color: #a7f3d0;
+    /* emerald-200 — contrast ~6.8:1 on dark bg */
+    border: 1px solid rgba(110, 231, 183, 0.35);
+    font-weight: 600;
+  }
+
   /* Shayari / Poetry text — uses Devanagari variable, falls back to Georgia */
   .shayari-text {
     font-family: var(--font-devanagari), Georgia, serif;
@@ -251,22 +260,17 @@
     box-shadow: 0 0 14px rgba(124, 58, 237, 0.35);
   }
 
-  /* ── Card fade-in animation — GPU-composited (opacity + transform only) ── */
+  /* ── Card fade-in animation — opacity ONLY (no translateY = zero CLS) ── */
+  /* translateY was causing all cards to start 24px below final position = layout shift */
   @keyframes kv-card-in {
-    from {
-      opacity: 0;
-      transform: translateY(24px);
-    }
-
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
+    from { opacity: 0; }
+    to   { opacity: 1; }
   }
 
   .kv-card-in {
-    animation: kv-card-in 0.45s ease-out both;
-    will-change: transform;
+    animation: kv-card-in 0.35s ease-out both;
+    /* will-change removed — only apply on hover via CSS, not on all cards at once */
+    contain: layout style; /* isolate card layout from siblings */
   }
 
   /* Comment panel slide-in — composited */
@@ -291,22 +295,16 @@
     animation: kv-card-in 0.3s ease-out both;
   }
 
-  /* Shimmer — GPU-composited opacity pulse (background-position was not compositable) */
+  /* Shimmer — GPU-composited opacity pulse */
   .shimmer {
     background: linear-gradient(90deg, #1a1030 25%, #2d1f50 50%, #1a1030 75%);
     animation: shimmer-pulse 1.5s ease-in-out infinite;
+    contain: strict; /* prevent shimmer repaints from affecting surrounding layout */
   }
 
   @keyframes shimmer-pulse {
-
-    0%,
-    100% {
-      opacity: 0.6;
-    }
-
-    50% {
-      opacity: 1;
-    }
+    0%, 100% { opacity: 0.6; }
+    50%       { opacity: 1; }
   }
 
   /* Solid color: browser registers LCP immediately (no gradient engine delay) */
@@ -333,286 +331,51 @@
     outline-offset: 2px;
     border-radius: 18px;
   }
-}
 
-/* ═══════════════════════════════════════════════════════════════════
-   KOTA FACTORY MONOCHROME THEME — .kavita-bw
-   Scoped entirely. Homepage and shayari pages are 100% unaffected.
-═══════════════════════════════════════════════════════════════════ */
-.kavita-bw {
-  /* Custom properties for the theme */
-  --kv-bg: #0b0b0b;
-  --kv-bg-elevated: #141414;
-  --kv-bg-card: #111111;
-  --kv-bg-card-hover: #1a1a1a;
-  --kv-border: rgba(255, 255, 255, 0.08);
-  --kv-border-mid: rgba(255, 255, 255, 0.14);
-  --kv-border-bright: rgba(255, 255, 255, 0.24);
-  --kv-text: #f0ece6;
-  --kv-text-sub: #b0aba5;
-  --kv-text-muted: #A1A1A1;
-  --kv-accent: #f0ece6;
-  --kv-red: #80A0E0;
-  --kv-red-dim: rgba(224, 52, 52, 0.18);
-  --kv-white-glow: rgba(255, 255, 255, 0.06);
+  /* ── framer-motion replacement animations ── */
+  /* Page enter — fade + slide up (replaces motion.div initial/animate) */
+  @keyframes fm-page-enter {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .fm-page-enter {
+    animation: fm-page-enter 0.5s ease-out both;
+  }
 
-  /* Override global background */
-  position: relative;
-  background-color: var(--kv-bg);
-  color: var(--kv-text);
-  min-height: 100vh;
-}
+  /* Fade + scale — for success states (replaces motion.div scale 0.95→1) */
+  @keyframes fm-fade-scale {
+    from { opacity: 0; transform: scale(0.95); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+  .fm-fade-scale {
+    animation: fm-fade-scale 0.4s ease-out both;
+  }
 
-/* Subdued background for BW theme */
-.kavita-bw {
-  background-color: var(--color-bg);
-}
+  /* Emoji picker / dropdown — slide up (replaces motion.div y:-6→0) */
+  @keyframes fm-slide-up {
+    from { opacity: 0; transform: translateY(-6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .fm-slide-up {
+    animation: fm-slide-up 0.2s ease-out both;
+  }
 
-/* ── Monochrome Hero title — solid white for instant LCP paint ───── */
-.kavita-bw .kavita-hero-title {
-  /* No gradient on initial paint → LCP element paints immediately with system font */
-  color: #f0ece6;
-  background: none;
-  -webkit-text-fill-color: #f0ece6;
-  background-clip: unset;
-  filter: none;
-  letter-spacing: -0.02em;
-}
+  /* Expand in — for reply input (replaces motion.div height:0→auto) */
+  @keyframes fm-expand {
+    from { opacity: 0; max-height: 0; }
+    to   { opacity: 1; max-height: 500px; }
+  }
+  .fm-expand {
+    animation: fm-expand 0.3s ease-out both;
+    overflow: hidden;
+  }
 
-/* ── Section heading ─────────────────────────────────────── */
-.kavita-bw .kavita-section-heading {
-  background: none;
-  -webkit-text-fill-color: var(--kv-text);
-  color: var(--kv-text);
-  font-family: monospace;
-  letter-spacing: 0.04em;
-}
-
-/* ── Category filter pills ───────────────────────────────── */
-.kavita-bw .kv-pill {
-  background: var(--kv-bg-elevated);
-  border: 1px solid var(--kv-border-mid);
-  color: var(--kv-text-sub);
-  transition: all 0.2s;
-}
-
-.kavita-bw .kv-pill:hover,
-.kavita-bw .kv-pill-active {
-  background: var(--kv-white-glow);
-  border-color: var(--kv-border-bright);
-  color: var(--kv-accent);
-  box-shadow: 0 0 12px rgba(255, 255, 255, 0.07);
-}
-
-/* ── Kavita-bw card border — static gradient, no animation ── */
-.kavita-bw .card-image-gradient-border {
-  background: linear-gradient(135deg, #333, #888, #ddd, #888, #333);
-  box-shadow: 0 0 10px rgba(255, 255, 255, 0.06);
-  animation: none;
-}
-
-/* ── Kavita content card ─────────────────────────────────── */
-.kavita-bw .kavita-content-card {
-  background: var(--kv-bg-card) !important;
-  border: 1px solid var(--kv-border) !important;
-  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.5) !important;
-  transition: border-color 0.3s, box-shadow 0.3s;
-}
-
-.kavita-bw .kavita-card-wrap:hover .kavita-content-card {
-  border-color: var(--kv-border-mid) !important;
-  box-shadow: 0 6px 28px rgba(0, 0, 0, 0.6), 0 0 20px rgba(255, 255, 255, 0.04) !important;
-}
-
-/* Card title */
-.kavita-bw .kv-card-title a {
-  color: var(--kv-text) !important;
-}
-
-.kavita-bw .kv-card-title a:hover {
-  color: var(--kv-red) !important;
-}
-
-/* Card excerpt */
-.kavita-bw .kv-card-excerpt {
-  color: var(--kv-text-sub) !important;
-  border-left-color: var(--kv-border-mid) !important;
-  font-family: var(--font-devanagari), Georgia, serif;
-}
-
-/* Read More link — red pen marker style */
-.kavita-bw .kv-read-more {
-  color: var(--kv-red);
-  font-family: monospace;
-  font-size: 0.75rem;
-  letter-spacing: 0.05em;
-  text-decoration: underline;
-  text-decoration-style: dotted;
-  text-underline-offset: 3px;
-}
-
-.kavita-bw .kv-read-more:hover {
-  text-decoration-style: solid;
-}
-
-/* Action bar */
-.kavita-bw .card-action-bar {
-  border-color: var(--kv-border) !important;
-}
-
-/* Category badges in BW — keep the color-coded border so category is visually distinct,
-   but desaturate partially for the monochrome feel */
-.kavita-bw .badge-sad {
-  background: rgba(30, 58, 95, 0.6);
-  color: #93c5fd;
-  /* blue — contrast 5.8:1 on #111 */
-  border: 1px solid rgba(147, 197, 253, 0.45);
-  font-weight: 600;
-}
-
-.kavita-bw .badge-romantic {
-  background: rgba(80, 10, 71, 0.6);
-  color: #f9a8d4;
-  /* pink — contrast 6.1:1 on #111 */
-  border: 1px solid rgba(249, 168, 212, 0.45);
-  font-weight: 600;
-}
-
-.kavita-bw .badge-motivational {
-  background: rgba(66, 42, 0, 0.6);
-  color: #fde68a;
-  /* amber — contrast 7.0:1 on #111 */
-  border: 1px solid rgba(252, 211, 77, 0.45);
-  font-weight: 600;
-}
-
-.kavita-bw .badge-sad:hover,
-.kavita-bw .badge-romantic:hover,
-.kavita-bw .badge-motivational:hover {
-  opacity: 0.85;
-  text-decoration: underline;
-}
-
-/* ── Detail page article ─────────────────────────────────── */
-.kavita-bw .kv-article-card {
-  background: var(--kv-bg-card) !important;
-  border: 1px solid var(--kv-border-mid) !important;
-  box-shadow: none !important;
-  position: relative;
-}
-
-/* "Blackboard" poem content block */
-.kavita-bw .kv-poem-block {
-  background: #060606 !important;
-  border: 1px solid var(--kv-border-mid) !important;
-  border-left: 3px solid #555 !important;
-  box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.6) !important;
-}
-
-/* Poem text itself — chalk on blackboard feel */
-.kavita-bw .kv-poem-text {
-  color: #e8e4de !important;
-  font-family: var(--font-devanagari), Georgia, serif !important;
-  line-height: 2.1 !important;
-  letter-spacing: 0.015em !important;
-  text-shadow: 0 0 12px rgba(232, 228, 222, 0.08) !important;
-}
-
-/* Breadcrumb */
-.kavita-bw .kv-breadcrumb {
-  color: var(--kv-text-muted) !important;
-}
-
-.kavita-bw .kv-breadcrumb a {
-  color: var(--kv-text-muted) !important;
-}
-
-.kavita-bw .kv-breadcrumb a:hover {
-  color: var(--kv-text) !important;
-}
-
-.kavita-bw .kv-breadcrumb-current {
-  color: var(--kv-text-sub) !important;
-}
-
-/* Prev/Next nav */
-.kavita-bw .kv-nav-card {
-  background: var(--kv-bg-card) !important;
-  border: 1px solid var(--kv-border) !important;
-  box-shadow: none !important;
-}
-
-.kavita-bw .kv-nav-card:hover {
-  border-color: var(--kv-border-mid) !important;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4) !important;
-}
-
-.kavita-bw .kv-nav-card .kv-nav-label {
-  color: var(--kv-text-muted) !important;
-}
-
-.kavita-bw .kv-nav-card .kv-nav-title {
-  color: var(--kv-text-sub) !important;
-}
-
-.kavita-bw .kv-nav-card:hover .kv-nav-title {
-  color: var(--kv-text) !important;
-}
-
-/* Related posts */
-.kavita-bw .kv-related-card {
-  background: var(--kv-bg-card) !important;
-  border: 1px solid var(--kv-border) !important;
-}
-
-.kavita-bw .kv-related-card:hover {
-  border-color: var(--kv-border-mid) !important;
-}
-
-.kavita-bw .kv-related-title {
-  color: var(--kv-text) !important;
-}
-
-.kavita-bw .kv-related-excerpt {
-  color: var(--kv-text-muted) !important;
-}
-
-/* Social share in BW */
-.kavita-bw .kv-share-btn {
-  filter: grayscale(1);
-  opacity: 0.75;
-  transition: filter 0.2s, opacity 0.2s;
-}
-
-.kavita-bw .kv-share-btn:hover {
-  filter: grayscale(0);
-  opacity: 1;
-}
-
-/* "Marker underline" accent for h1 on detail page */
-.kavita-bw .kv-detail-h1 {
-  color: var(--kv-text);
-  font-family: var(--font-devanagari), serif;
-  background: none;
-  -webkit-text-fill-color: var(--kv-text);
-  letter-spacing: -0.01em;
-  text-decoration: underline;
-  text-decoration-color: var(--kv-red);
-  text-decoration-thickness: 3px;
-  text-underline-offset: 6px;
-  text-decoration-style: solid;
-}
-
-/* Focus ring for image blocks */
-.kavita-bw .kavita-img-block:focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.4);
-  outline-offset: 2px;
-  border-radius: 18px;
-}
-
-/* SEO text block at the bottom */
-.kavita-bw .kv-seo-block {
-  background: var(--kv-bg-elevated) !important;
-  border: 1px solid var(--kv-border) !important;
-  box-shadow: none !important;
+  /* Simple fade — for nested replies (replaces motion.div opacity:0→1) */
+  @keyframes fm-fade {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+  .fm-fade {
+    animation: fm-fade 0.25s ease-out both;
+  }
 }

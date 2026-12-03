@@ -23,7 +23,7 @@ export default function CategoryFilter({ active, categories }: CategoryFilterPro
             {categories.map((cat) => (
                 <Link
                     key={cat.value}
-                    href={`?category=${cat.value}&page=1`}
+                    href={cat.value === "all" ? "/" : `/category/${cat.value}`}
                     scroll={false}
                     className={`px-5 py-2.5 rounded-full text-sm font-medium transition-all duration-200 ${active === cat.value
                         ? "bg-gradient-to-r from-purple-600 to-pink-500 text-white shadow-lg shadow-purple-600/25"

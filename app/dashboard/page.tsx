@@ -1,11 +1,11 @@
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
-import { fetchPosts, deletePost } from "@/app/actions/postActions";
+import { fetchPosts } from "@/app/actions/postActions";
 import type { Metadata } from "next";
 import DashboardClient from "@/app/components/DashboardClient";
 
 export const metadata: Metadata = {
-    title: "Admin Dashboard | Shayariprime",
+    title: "Admin Dashboard",
     robots: { index: false, follow: false },
 };
 
@@ -30,7 +30,7 @@ export default async function DashboardPage() {
             </div>
 
             {/* Stats */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10">
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-10">
                 {[
                     { label: "Total Posts", value: total, color: "#a78bfa" },
                     {
@@ -47,6 +47,11 @@ export default async function DashboardPage() {
                         label: "Motivational",
                         value: posts.filter((p) => p.category === "motivational").length,
                         color: "#fcd34d",
+                    },
+                    {
+                        label: "Mix",
+                        value: posts.filter((p) => p.category === "mix").length,
+                        color: "#6ee7b7",
                     },
                 ].map((stat) => (
                     <div

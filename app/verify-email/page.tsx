@@ -1,8 +1,15 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-    title: "Verify Your Email — Shayariprime",
+    title: "Verify Your Email",
     description: "Please check your email to verify your Shayariprime account.",
+    robots: {
+        index: false,
+        follow: false,
+    },
+    alternates: {
+        canonical: "/verify-email",
+    },
 };
 
 export default function VerifyEmailPage() {

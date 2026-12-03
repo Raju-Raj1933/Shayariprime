@@ -2,7 +2,7 @@
 
 import { useState, useTransition, useEffect } from "react";
 import { useSession } from "next-auth/react";
-import { motion, AnimatePresence } from "framer-motion";
+
 import { Send, Reply, ChevronDown, ChevronUp, Loader2 } from "lucide-react";
 import toast from "react-hot-toast";
 import { addComment, addReply, fetchPostComments } from "@/app/actions/commentActions";
@@ -98,13 +98,9 @@ function CommentInput({
             </div>
 
             {/* Emoji picker */}
-            <AnimatePresence>
                 {showEmoji && (
-                    <motion.div
-                        initial={{ opacity: 0, y: -6 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -6 }}
-                        className="glass rounded-xl p-2"
+                    <div
+                        className="glass rounded-xl p-2 fm-slide-up"
                         style={{ border: "1px solid rgba(124,58,237,0.2)" }}
                     >
                         <div className="flex flex-wrap gap-1.5">
@@ -116,9 +112,8 @@ function CommentInput({
                                 >{em}</button>
                             ))}
                         </div>
-                    </motion.div>
+                    </div>
                 )}
-            </AnimatePresence>
 
             <div className="flex items-center justify-between">
                 <span className="text-xs" style={{ color: "var(--color-text-muted)" }}>{text.length}/1000</span>
@@ -231,20 +226,17 @@ function CommentThread({
                     )}
 
                     {/* Reply input */}
-                    <AnimatePresence>
                         {showReply && (
-                            <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="mb-3 overflow-hidden">
+                            <div className="mb-3 fm-expand">
                                 <CommentInput onSubmit={handleReply} placeholder={`Reply to ${comment.user.name}...`} buttonLabel="Reply" compact />
-                            </motion.div>
+                            </div>
                         )}
-                    </AnimatePresence>
                 </div>
             </div>
 
             {/* Nested replies rendered OUTSIDE the parent's flex scope so they don't implicitly stack padding unnecessarily */}
-            <AnimatePresence>
                 {showReplies && comment.replies.length > 0 && (
-                    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex flex-col">
+                    <div className="flex flex-col fm-fade">
                         {comment.replies.map((reply) => (
                             <CommentThread
                                 key={reply._id}
@@ -254,9 +246,8 @@ function CommentThread({
                                 onReplyAdded={onReplyAdded}
                             />
                         ))}
-                    </motion.div>
+                    </div>
                 )}
-            </AnimatePresence>
         </div>
     );
 }
@@ -344,7 +335,7 @@ export default function CommentsSection({ postId }: { postId: string }) {
                     No comments yet. Be the first! 💬
                 </p>
             ) : (
-                <div className="space-y-3">
+                <div className="space-y-3"> 
                     {comments.map((comment) => (
                         <CommentThread
                             key={comment._id}

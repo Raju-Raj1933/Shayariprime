@@ -3,6 +3,7 @@ import Link from 'next/link';
 export const metadata: Metadata = {
     title: 'Disclaimer',
     description: 'Disclaimer and legal information for Shayariprime.',
+    alternates: { canonical: '/disclaimer' },
 };
 
 export default function DisclaimerPage() {

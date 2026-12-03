@@ -1,20 +1,11 @@
 // Server-side only — imported by API routes, NOT called as React Server Actions
 
 import crypto from "crypto";
-import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
 import connectDB from "@/app/lib/mongodb";
 import User from "@/app/models/User";
 import { sendVerificationEmail, sendResetPasswordEmail } from "@/app/lib/email";
 import { verifyRecaptcha } from "@/app/lib/captcha";
-
-// ---------- Guards ----------
-
-function getJwtSecret(): string {
-    const secret = process.env.JWT_SECRET;
-    if (!secret) throw new Error("[auth] JWT_SECRET is not set.");
-    return secret;
-}
 
 // ---------- Helpers ----------
 

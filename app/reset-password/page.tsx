@@ -2,7 +2,7 @@
 
 import { useState, useTransition, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { motion } from "framer-motion";
+
 import { Lock, Eye, EyeOff, Feather, CheckCircle } from "lucide-react";
 import toast from "react-hot-toast";
 import Link from "next/link";
@@ -72,13 +72,13 @@ function ResetPasswordForm() {
 
     if (done) {
         return (
-            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="text-center">
+            <div className="text-center fm-fade-scale">
                 <CheckCircle size={48} className="mx-auto mb-4" style={{ color: "#10b981" }} />
                 <h2 className="text-xl font-bold gradient-text mb-2">Password Reset!</h2>
                 <p className="text-sm" style={{ color: "var(--color-text-muted)" }}>
                     Your password has been updated. Redirecting to login...
                 </p>
-            </motion.div>
+            </div>
         );
     }
 
@@ -137,12 +137,7 @@ function ResetPasswordForm() {
 export default function ResetPasswordPage() {
     return (
         <div className="min-h-[80vh] flex items-center justify-center px-4 py-12">
-            <motion.div
-                initial={{ opacity: 0, y: 24 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5 }}
-                className="w-full max-w-md"
-            >
+            <div className="w-full max-w-md fm-page-enter">
                 <div className="glass rounded-3xl p-8 md:p-10" style={{ border: "1px solid rgba(124,58,237,0.25)" }}>
                     <div className="text-center mb-8">
                         <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-purple-600 to-pink-500 mb-4 shadow-lg shadow-purple-600/30">
@@ -157,7 +152,7 @@ export default function ResetPasswordPage() {
                         <ResetPasswordForm />
                     </Suspense>
                 </div>
-            </motion.div>
+            </div>
         </div>
     );
 }

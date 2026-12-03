@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import LoginPage from "./LoginPageClient";
 
 export const metadata: Metadata = {
-    title: "Login | Shayariprime",
+    title: "Login",
     description: "Login or register to Shayariprime to like, comment, and share your favourite Shayari.",
     robots: { index: false, follow: false },
 };

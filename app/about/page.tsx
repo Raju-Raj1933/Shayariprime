@@ -1,13 +1,29 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import Breadcrumb from '@/app/components/Breadcrumb';
+
 export const metadata: Metadata = {
     title: 'About Us',
     description: 'About Shayariprime - Unveiling the passion behind our Hindi Shayari, Poetry, and Kavita collection.',
+    keywords: 'about shayariprime, hindi shayari website, kavita poetry platform, shayari about us',
+    alternates: { canonical: 'https://www.shayariprime.com/about' },
+    openGraph: {
+        title: 'About Us | Shayariprime',
+        description: 'Shayariprime is a dedicated Hindi Shayari and Poetry website for people who express emotions through words.',
+        url: 'https://www.shayariprime.com/about',
+        type: 'website',
+        siteName: 'Shayariprime',
+        locale: 'hi_IN',
+    },
 };
 
 export default function AboutPage() {
     return (
         <div className="max-w-4xl mx-auto px-0 md:px-4 py-6 md:py-10">
+            {/* Breadcrumb */}
+            <div className="px-4 mb-2">
+                <Breadcrumb items={[{ label: 'About Us', href: '/about' }]} />
+            </div>
             <div
                 className="glass rounded-none md:rounded-2xl px-4 py-6 md:p-10 lg:p-12 mb-8"
                 style={{
@@ -27,7 +43,7 @@ export default function AboutPage() {
                         <div className="space-y-4">
                             <h2 className="text-2xl font-semibold text-[var(--color-text)] border-b border-purple-500/20 pb-2 inline-block">About Shayariprime</h2>
                             <p>
-                                Shayariprime.com is a dedicated <Link href="/" className="text-purple-400 hover:text-purple-300 underline underline-offset-2">Hindi Shayari</Link> and <Link href="/kavita" className="text-pink-400 hover:text-pink-300 underline underline-offset-2">Poetry</Link> website created for people who express their emotions through words. We bring you a thoughtfully curated collection of Hindi Shayari, <Link href="/?category=romantic" className="text-purple-400 hover:text-purple-300 underline underline-offset-2">Romantic Shayari</Link>, <Link href="/?category=sad" className="text-pink-400 hover:text-pink-300 underline underline-offset-2">Sad Shayari</Link>, and heartfelt Poetry in Hindi that truly connects with the soul.
+                                Shayariprime.com is a dedicated <Link href="/" className="text-purple-400 hover:text-purple-300 underline underline-offset-2">Hindi Shayari</Link> and <Link href="/kavita" className="text-pink-400 hover:text-pink-300 underline underline-offset-2">Poetry</Link> website created for people who express their emotions through words. We bring you a thoughtfully curated collection of Hindi Shayari, <Link href="/category/romantic" className="text-purple-400 hover:text-purple-300 underline underline-offset-2">Romantic Shayari</Link>, <Link href="/category/sad" className="text-pink-400 hover:text-pink-300 underline underline-offset-2">Sad Shayari</Link>, and heartfelt Poetry in Hindi that truly connects with the soul.
                             </p>
                             <p>
                                 Our platform is built for readers who believe that sometimes “dil ki alfaaz” can say more than long conversations. From khamosh mohabbat to unkahe izhaar, from ek tarfa mohabbat to deep emotional poetry — Shayariprime aims to capture every shade of human feelings.

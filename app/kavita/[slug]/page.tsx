@@ -14,12 +14,13 @@ import RelatedPosts from "@/app/components/RelatedPosts";
 import PrevNextNav from "@/app/components/PrevNextNav";
 import KavitaDetailClient from "@/app/components/KavitaDetailClient";
 
-const BASE_URL = process.env.NEXTAUTH_URL || "https://shayariprime.com";
+const BASE_URL = "https://www.shayariprime.com";
 
 const categoryConfig = {
     sad: { label: "दर्द / Sad", emoji: "💔", className: "badge-sad", slug: "sad" },
     romantic: { label: "रोमांस / Romantic", emoji: "🌹", className: "badge-romantic", slug: "romantic" },
     motivational: { label: "प्रेरणा / Motivational", emoji: "✨", className: "badge-motivational", slug: "motivational" },
+    mix: { label: "शुभकामना / Mix", emoji: "🎉", className: "badge-mix", slug: "mix" },
 };
 
 export async function generateStaticParams() {
@@ -46,9 +47,20 @@ export async function generateMetadata({
         post.content.replace(/\n/g, " ").trim().substring(0, 155);
     const canonicalUrl = `${BASE_URL}/kavita/${slug}`;
 
+    const rawTitle = post.seoTitle || `${post.title} | ${post.category} Kavita | ShayariPrime`;
+
     return {
-        title: post.title,
+        title: /shayariprime/i.test(rawTitle) ? { absolute: rawTitle } : rawTitle,
         description,
+        keywords: post.metaKeywords || [
+            post.title,
+            post.category,
+            `${post.category} kavita`,
+            `${post.category} kavita in hindi`,
+            "kavita in hindi",
+            "hindi poetry",
+            "shayariprime",
+        ].join(", "),
         alternates: { canonical: canonicalUrl },
         openGraph: {
             type: "article",
@@ -113,65 +125,33 @@ export default async function KavitaDetailPage({
         author: { "@type": "Person", name: authorName },
         publisher: { "@type": "Organization", name: "Shayariprime", url: BASE_URL },
         inLanguage: "hi",
-        keywords: post.category,
+        keywords: post.metaKeywords || post.category,
         mainEntityOfPage: { "@type": "WebPage", "@id": canonicalUrl },
-    };
-
-    const breadcrumbJsonLd = {
-        "@context": "https://schema.org",
-        "@type": "BreadcrumbList",
-        "itemListElement": [
-            {
-                "@type": "ListItem",
-                "position": 1,
-                "name": "Home",
-                "item": `${BASE_URL}/`
-            },
-            {
-                "@type": "ListItem",
-                "position": 2,
-                "name": "Kavita",
-                "item": `${BASE_URL}/kavita`
-            },
-            {
-                "@type": "ListItem",
-                "position": 3,
-                "name": cat.label,
-                "item": `${BASE_URL}/kavita?category=${cat.slug}`
-            },
-            {
-                "@type": "ListItem",
-                "position": 4,
-                "name": post.title,
-                "item": canonicalUrl
-            }
-        ]
     };
 
     return (
         /* ── Kota Factory Black & White wrapper ─────────────────────── */
         <div className="kavita-bw">
-            {/* JSON-LD */}
+            {/* Article JSON-LD — breadcrumb JSON-LD is emitted by <Breadcrumb /> below */}
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify([articleJsonLd, breadcrumbJsonLd]) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd) }}
             />
 
             <div className="max-w-3xl mx-auto px-4 py-8">
 
-                {/* Breadcrumb */}
-                <nav aria-label="Breadcrumb" className="kv-breadcrumb flex items-center gap-1 text-xs flex-wrap mb-5 font-mono">
-                    <Link href="/" style={{ color: "var(--kv-text-muted)" }} className="hover:text-white transition-colors">Home</Link>
-                    <span style={{ color: "var(--kv-border-mid)" }}> / </span>
-                    <Link href="/kavita" style={{ color: "var(--kv-text-muted)" }} className="hover:text-white transition-colors">Kavita</Link>
-                    <span style={{ color: "var(--kv-border-mid)" }}> / </span>
-                    <Link href={`/kavita?category=${cat.slug}`} style={{ color: "var(--kv-text-muted)" }} className="hover:text-white transition-colors">{cat.label}</Link>
-                    <span style={{ color: "var(--kv-border-mid)" }}> / </span>
-                    <span className="kv-breadcrumb-current truncate max-w-[180px]" style={{ color: "var(--kv-text-sub)" }}>{post.title}</span>
-                </nav>
+                {/* Breadcrumb — clickable links, monochrome kavita theme */}
+                <Breadcrumb
+                    variant="kavita"
+                    items={[
+                        { label: "Kavita", href: "/kavita" },
+                        { label: cat.label, href: `/kavita/category/${cat.slug}` },
+                        { label: post.title },
+                    ]}
+                />
 
                 {/* ── Main Article ─────────────────────────────────────────── */}
-                <article itemScope itemType="https://schema.org/Article">
+                <article>
 
                     {/* Featured Image — monochrome border */}
                     <div className="card-image-gradient-border rounded-2xl overflow-hidden mb-6">
@@ -181,14 +161,19 @@ export default async function KavitaDetailPage({
                         >
                             {/* Grayscale filter on image for BW feel */}
                             <Image
-                                src={post.image}
+                                src={
+                                    post.image?.includes("cloudinary.com")
+                                        ? post.image.replace("/upload/", "/upload/w_768,c_fill,g_auto,f_auto,q_auto:good/")
+                                        : post.image
+                                }
                                 alt={post.title}
                                 fill
                                 className="object-cover"
                                 style={{ filter: "grayscale(0.7) contrast(1.1)" }}
                                 sizes="(max-width: 768px) 100vw, 768px"
                                 priority
-                                itemProp="image"
+                                unoptimized
+                                fetchPriority="high"
                             />
                             {/* Dark overlay */}
                             <div className="absolute inset-0" style={{ background: "rgba(0,0,0,0.35)" }} />
@@ -224,8 +209,8 @@ export default async function KavitaDetailPage({
                     <div className="flex flex-wrap items-center gap-3 mb-5 font-mono text-xs" style={{ color: "var(--kv-text-muted)" }}>
                         {/* Category — monochrome */}
                         <Link
-                            href={`/kavita?category=${cat.slug}`}
-                            className={`badge-sad badge-romantic badge-motivational ${cat.className} px-3 py-1 rounded-sm text-xs font-mono uppercase tracking-widest hover:opacity-80 transition-opacity`}
+                            href={`/kavita/category/${cat.slug}`}
+                            className={`${cat.className} px-3 py-1 rounded-sm text-xs font-mono uppercase tracking-widest hover:opacity-80 transition-opacity`}
                             aria-label={`Category: ${cat.label}`}
                         >
                             § {cat.emoji} {cat.label}
@@ -233,30 +218,22 @@ export default async function KavitaDetailPage({
 
                         <span className="flex items-center gap-1">
                             <Calendar size={11} />
-                            <time dateTime={publishDateISO} itemProp="datePublished">{publishDate}</time>
+                            <time dateTime={publishDateISO}>{publishDate}</time>
                         </span>
 
                         <span className="flex items-center gap-1">
                             <Eye size={11} />
-                            {(post.views * 100).toLocaleString()} reads
+                            {post.views.toLocaleString()} reads
                         </span>
 
-                        <span
-                            className="flex items-center gap-1"
-                            itemProp="author"
-                            itemScope
-                            itemType="https://schema.org/Person"
-                        >
+                        <span className="flex items-center gap-1">
                             <User size={11} />
-                            <span itemProp="name">{authorName}</span>
+                            <span>{authorName}</span>
                         </span>
                     </div>
 
                     {/* Title — h1 with red underline accent */}
-                    <h1
-                        className="kv-detail-h1 text-3xl sm:text-4xl font-bold mb-8 leading-tight"
-                        itemProp="headline"
-                    >
+                    <h1 className="kv-detail-h1 text-3xl sm:text-4xl font-bold mb-8 leading-tight">
                         {post.title}
                     </h1>
 
@@ -270,10 +247,7 @@ export default async function KavitaDetailPage({
                         <span className="absolute bottom-2 left-2 font-mono text-[10px]" style={{ color: "var(--kv-border-mid)" }}>└─</span>
                         <span className="absolute bottom-2 right-2 font-mono text-[10px]" style={{ color: "var(--kv-border-mid)" }}>─┘</span>
 
-                        <blockquote
-                            className="kv-poem-text whitespace-pre-line text-center text-lg md:text-[18px]"
-                            itemProp="text"
-                        >
+                        <blockquote className="kv-poem-text whitespace-pre-line text-center text-lg md:text-[18px]">
                             {post.content}
                         </blockquote>
 
@@ -285,6 +259,30 @@ export default async function KavitaDetailPage({
                             — shayariprime.com
                         </p>
                     </div>
+
+                    {/* Meaning / Context paragraph — aids SEO word count */}
+                    {post.meaning && (
+                        <div
+                            className="kv-meaning-block rounded-sm px-6 py-5 mb-6"
+                            style={{
+                                background: "rgba(255,255,255,0.03)",
+                                borderLeft: "3px solid var(--kv-border-mid)",
+                            }}
+                        >
+                            <h2
+                                className="font-mono text-xs uppercase tracking-widest mb-3"
+                                style={{ color: "var(--kv-text-muted)" }}
+                            >
+                                💡 इस कविता का अर्थ
+                            </h2>
+                            <p
+                                className="text-sm leading-relaxed whitespace-pre-line"
+                                style={{ color: "var(--kv-text-secondary, #b0b0b0)" }}
+                            >
+                                {post.meaning}
+                            </p>
+                        </div>
+                    )}
 
                     {/* Social share */}
                     <KavitaDetailClient

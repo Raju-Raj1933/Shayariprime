@@ -33,7 +33,7 @@ export interface IPost extends Document {
     excerpt?: string;
     tags?: string[];
     type: "shayari" | "kavita";
-    category: "sad" | "romantic" | "motivational";
+    category: "sad" | "romantic" | "motivational" | "mix";
     image: string;
     imagePublicId?: string;
     views: number;
@@ -41,7 +41,11 @@ export interface IPost extends Document {
     comments: IComment[];
     author: mongoose.Types.ObjectId;
     slug: string;
+    seoTitle?: string;
+    customSlug?: string;
     metaDescription?: string;
+    metaKeywords?: string;
+    meaning?: string;
     status: "pending" | "approved" | "rejected";
     createdAt: Date;
     updatedAt: Date;
@@ -61,7 +65,7 @@ const PostSchema: Schema<IPost> = new Schema(
         },
         category: {
             type: String,
-            enum: ["sad", "romantic", "motivational"],
+            enum: ["sad", "romantic", "motivational", "mix"],
             required: true,
             default: "sad",
         },
@@ -72,7 +76,11 @@ const PostSchema: Schema<IPost> = new Schema(
         comments: [CommentSchema],
         author: { type: Schema.Types.ObjectId, ref: "User", required: true },
         slug: { type: String, required: true, unique: true },
-        metaDescription: { type: String, maxlength: 160 },
+        seoTitle: { type: String, maxlength: 120 },
+        customSlug: { type: String, maxlength: 100 },
+        metaDescription: { type: String, maxlength: 200 },
+        metaKeywords: { type: String, maxlength: 300 },
+        meaning: { type: String, maxlength: 1000 },
         status: {
             type: String,
             enum: ["pending", "approved", "rejected"],

@@ -13,6 +13,7 @@ const categoryConfig = {
     sad: { label: "दर्द", className: "badge-sad", emoji: "💔" },
     romantic: { label: "रोमांस", className: "badge-romantic", emoji: "🌹" },
     motivational: { label: "प्रेरणा", className: "badge-motivational", emoji: "✨" },
+    mix: { label: "शुभकामना / Mix", emoji: "🎉", className: "badge-mix", slug: "mix" },
 };
 
 interface RelatedPostsProps {

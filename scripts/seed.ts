@@ -10,7 +10,6 @@ import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 import * as dotenv from "dotenv";
 import path from "path";
-import { fileURLToPath } from "url";
 
 // Load env
 dotenv.config({ path: path.resolve(process.cwd(), ".env.local") });

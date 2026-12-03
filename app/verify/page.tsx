@@ -7,7 +7,7 @@ import User from "@/app/models/User";
 import VerifyAutoLogin from "./VerifyAutoLogin";
 
 export const metadata: Metadata = {
-    title: "Verify Your Email — Shayariprime",
+    title: "Verify Your Email",
     description: "Verifying your Shayariprime account.",
     robots: { index: false, follow: false },
 };

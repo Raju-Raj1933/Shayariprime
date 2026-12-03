@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { getCachedPosts } from "@/app/actions/postActions";
 import ShayariGrid from "@/app/components/ShayariGrid";
+import Breadcrumb from "@/app/components/Breadcrumb";
 
-type Category = "sad" | "romantic" | "motivational";
+type Category = "sad" | "romantic" | "motivational" | "mix";
 
 const categoryMeta: Record<Category, { title: string; description: string; hi: string; emoji: string }> = {
     sad: {
@@ -26,7 +29,21 @@ const categoryMeta: Record<Category, { title: string; description: string; hi: s
         description:
             "Find the most inspiring Motivational Shayari and life quotes in Hindi on Shayariprime. Poetry that uplifts your spirit and encourages you.",
     },
+    mix: {
+        emoji: "🎉",
+        hi: "शुभकामना शायरी",
+        title: "Mix Shayari - शुभकामना शायरी | Shayariprime",
+        description: "Festival, Birthday, and special occasion Shayari in Hindi. Celebrate every moment with heartfelt poetry on Shayariprime.",
+    },
 };
+
+const filterPills = [
+    { label: "✨ All", value: "all" },
+    { label: "💔 Sad", value: "sad" },
+    { label: "🌹 Romantic", value: "romantic" },
+    { label: "⚡ Motivational", value: "motivational" },
+    { label: "🎉 Mix", value: "mix" },
+];
 
 interface Props {
     params: Promise<{ category: string }>;
@@ -38,11 +55,26 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const meta = categoryMeta[category as Category];
     if (!meta) return { title: "Shayariprime" };
 
+    const canonicalUrl = `https://www.shayariprime.com/category/${category}`;
+
     return {
-        title: meta.title,
+        title: { absolute: meta.title },
         description: meta.description,
-        alternates: { canonical: `/category/${category}` },
-        openGraph: { title: meta.title, description: meta.description },
+        keywords: `hindi shayari, ${category} shayari, ${meta.hi}, kavita, poetry, shayariprime`,
+        alternates: { canonical: canonicalUrl },
+        openGraph: {
+            title: meta.title,
+            description: meta.description,
+            url: canonicalUrl,
+            type: "website",
+            siteName: "Shayariprime",
+            locale: "hi_IN",
+        },
+        twitter: {
+            card: "summary_large_image",
+            title: meta.title,
+            description: meta.description,
+        },
     };
 }
 
@@ -51,13 +83,17 @@ export function generateStaticParams() {
         { category: "sad" },
         { category: "romantic" },
         { category: "motivational" },
+        { category: "mix" },
     ];
 }
+
+export const revalidate = 60;
+const LIMIT = 15;
 
 export default async function CategoryPage({ params, searchParams }: Props) {
     const { category } = await params;
     const sp = await searchParams;
-    const page = parseInt(sp.page ?? "1", 10);
+    const page = Math.max(1, parseInt(sp.page ?? "1", 10));
 
     const meta = categoryMeta[category as Category];
     if (!meta) {
@@ -68,13 +104,36 @@ export default async function CategoryPage({ params, searchParams }: Props) {
         );
     }
 
-    const { posts, total } = await getCachedPosts(category, 12, page);
-    const totalPages = Math.ceil(total / 12);
+    const { posts, total } = await getCachedPosts(category, LIMIT, page, false, "shayari");
+    const totalPages = Math.ceil(total / LIMIT);
+
+    const jsonLd = {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        name: meta.hi,
+        description: meta.description,
+        url: `https://www.shayariprime.com/category/${category}`,
+        publisher: {
+            "@type": "Organization",
+            name: "Shayariprime",
+            url: "https://www.shayariprime.com",
+        },
+        inLanguage: "hi",
+    };
 
     return (
         <>
+            <script
+                type="application/ld+json"
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+            />
+
+            <div className="max-w-7xl mx-auto px-4 pt-4">
+                <Breadcrumb items={[{ label: meta.hi, href: `/category/${category}` }]} />
+            </div>
+
             {/* Hero */}
-            <section className="pt-8 pb-10 px-4 text-center">
+            <section className="pt-4 pb-8 px-4 text-center">
                 <div className="max-w-2xl mx-auto">
                     <div className="text-5xl mb-4">{meta.emoji}</div>
                     <h1 className="text-3xl sm:text-4xl font-bold gradient-text mb-2">
@@ -86,6 +145,30 @@ export default async function CategoryPage({ params, searchParams }: Props) {
                 </div>
             </section>
 
+            {/* Category filter pills */}
+            <section className="px-4 mb-8 max-w-7xl mx-auto">
+                <div className="flex flex-wrap gap-2 justify-center">
+                    {filterPills.map((cat) => {
+                        const active = category === cat.value;
+                        return (
+                            <Link
+                                key={cat.value}
+                                href={cat.value === "all" ? "/" : `/category/${cat.value}`}
+                                className="px-4 py-1.5 rounded-full text-sm font-medium transition-all"
+                                style={{
+                                    background: active ? "rgba(124,58,237,0.35)" : "rgba(124,58,237,0.08)",
+                                    border: `1px solid ${active ? "#7c3aed" : "rgba(124,58,237,0.2)"}`,
+                                    color: active ? "#e9d5ff" : "var(--color-text-muted)",
+                                }}
+                                aria-current={active ? "page" : undefined}
+                            >
+                                {cat.label}
+                            </Link>
+                        );
+                    })}
+                </div>
+            </section>
+
             {/* Grid */}
             <section className="px-4 pb-12 max-w-7xl mx-auto">
                 {posts.length > 0 ? (
@@ -94,10 +177,19 @@ export default async function CategoryPage({ params, searchParams }: Props) {
                         {/* Pagination */}
                         {totalPages > 1 && (
                             <nav className="flex justify-center items-center gap-2 mt-12" aria-label="Pagination">
+                                {page > 1 && (
+                                    <Link
+                                        href={`/category/${category}?page=${page - 1}`}
+                                        className="w-9 h-9 flex items-center justify-center rounded-full text-purple-300/60 hover:bg-purple-600/20 hover:text-purple-300 transition-all"
+                                        aria-label="Previous page"
+                                    >
+                                        <ChevronLeft size={16} />
+                                    </Link>
+                                )}
                                 {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-                                    <a
+                                    <Link
                                         key={p}
-                                        href={`?page=${p}`}
+                                        href={`/category/${category}?page=${p}`}
                                         className={`w-10 h-10 flex items-center justify-center rounded-full text-sm font-medium transition-all ${p === page
                                             ? "bg-purple-600 text-white"
                                             : "text-purple-300/60 hover:bg-purple-600/20 hover:text-purple-300"
@@ -105,8 +197,17 @@ export default async function CategoryPage({ params, searchParams }: Props) {
                                         aria-current={p === page ? "page" : undefined}
                                     >
                                         {p}
-                                    </a>
+                                    </Link>
                                 ))}
+                                {page < totalPages && (
+                                    <Link
+                                        href={`/category/${category}?page=${page + 1}`}
+                                        className="w-9 h-9 flex items-center justify-center rounded-full text-purple-300/60 hover:bg-purple-600/20 hover:text-purple-300 transition-all"
+                                        aria-label="Next page"
+                                    >
+                                        <ChevronRight size={16} />
+                                    </Link>
+                                )}
                             </nav>
                         )}
                     </>

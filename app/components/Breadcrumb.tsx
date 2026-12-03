@@ -8,33 +8,39 @@ export interface BreadcrumbItem {
 
 interface BreadcrumbProps {
     items: BreadcrumbItem[];
+    /** "shayari" = purple theme (default), "kavita" = monochrome BW theme */
+    variant?: "shayari" | "kavita";
 }
 
-/**
- * Renders an accessible breadcrumb trail.
- * Also emits JSON-LD BreadcrumbList schema for Google.
- */
-export default function Breadcrumb({ items }: BreadcrumbProps) {
-    const origin =
-        typeof process !== "undefined"
-            ? process.env.NEXTAUTH_URL || "https://shayariprime.com"
-            : "https://shayariprime.com";
+const BASE_URL = "https://www.shayariprime.com";
 
-    const schemaItems = [
-        { label: "Home", href: "/" },
-        ...items.filter((item) => item.href || items.indexOf(item) === items.length - 1),
-    ];
+/**
+ * Renders an accessible breadcrumb trail with clickable links.
+ * Also emits JSON-LD BreadcrumbList schema for Google.
+ * Supports both purple (shayari) and monochrome (kavita) themes.
+ */
+export default function Breadcrumb({ items, variant = "shayari" }: BreadcrumbProps) {
+    const isKavita = variant === "kavita";
+
+    const allItems = [{ label: "Home", href: "/" }, ...items];
 
     const jsonLd = {
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",
-        itemListElement: schemaItems.map((item, idx) => ({
+        itemListElement: allItems.map((item, idx) => ({
             "@type": "ListItem",
             position: idx + 1,
             name: item.label,
-            item: item.href ? `${origin}${item.href}` : undefined,
+            item: item.href ? `${BASE_URL}${item.href}` : undefined,
         })),
     };
+
+    // Theme tokens
+    const mutedColor = isKavita ? "var(--kv-text-muted)" : "var(--color-text-muted)";
+    const activeColor = isKavita ? "var(--kv-text-sub)" : "#a78bfa";
+    const hoverClass = isKavita
+        ? "hover:text-white transition-colors"
+        : "hover:text-purple-300 transition-colors";
 
     return (
         <>
@@ -43,36 +49,47 @@ export default function Breadcrumb({ items }: BreadcrumbProps) {
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
             />
             <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs flex-wrap mb-4">
+                {/* Home — always a clickable link */}
                 <Link
                     href="/"
-                    className="flex items-center gap-1 hover:text-purple-300 transition-colors"
-                    style={{ color: "var(--color-text-muted)" }}
+                    className={`flex items-center gap-1 ${hoverClass}`}
+                    style={{ color: mutedColor }}
+                    aria-label="Home"
                 >
                     <Home size={12} />
                     <span>Home</span>
                 </Link>
-                {items.map((item, idx) => (
-                    <span key={idx} className="flex items-center gap-1">
-                        <ChevronRight size={12} style={{ color: "var(--color-text-muted)", opacity: 0.5 }} />
-                        {item.href && idx < items.length - 1 ? (
-                            <Link
-                                href={item.href}
-                                className="hover:text-purple-300 transition-colors"
-                                style={{ color: "var(--color-text-muted)" }}
-                            >
-                                {item.label}
-                            </Link>
-                        ) : (
-                            <span
-                                aria-current="page"
-                                style={{ color: "#a78bfa" }}
-                                className="font-medium truncate max-w-[200px]"
-                            >
-                                {item.label}
-                            </span>
-                        )}
-                    </span>
-                ))}
+
+                {items.map((item, idx) => {
+                    const isLast = idx === items.length - 1;
+                    return (
+                        <span key={idx} className="flex items-center gap-1">
+                            <ChevronRight
+                                size={12}
+                                style={{ color: mutedColor, opacity: 0.5 }}
+                            />
+                            {item.href && !isLast ? (
+                                // Middle items — always clickable links
+                                <Link
+                                    href={item.href}
+                                    className={hoverClass}
+                                    style={{ color: mutedColor }}
+                                >
+                                    {item.label}
+                                </Link>
+                            ) : (
+                                // Last item — current page, not a link
+                                <span
+                                    aria-current="page"
+                                    style={{ color: activeColor }}
+                                    className="font-medium truncate max-w-[200px]"
+                                >
+                                    {item.label}
+                                </span>
+                            )}
+                        </span>
+                    );
+                })}
             </nav>
         </>
     );

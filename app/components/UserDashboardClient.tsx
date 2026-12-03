@@ -16,6 +16,7 @@ const categoryColors: Record<string, string> = {
     sad: "#93c5fd",
     romantic: "#f9a8d4",
     motivational: "#fcd34d",
+    mix: "#6ee7b7",
 };
 
 const statusConfig: Record<string, { label: string; color: string; icon: React.ReactNode }> = {
@@ -25,9 +26,10 @@ const statusConfig: Record<string, { label: string; color: string; icon: React.R
 };
 
 const categories = [
-    { value: "sad", label: "💔 Sad Shayari" },
-    { value: "romantic", label: "🌹 Romantic Shayari" },
+    { value: "sad", label: "💔 Sad" },
+    { value: "romantic", label: "🌹 Romantic" },
     { value: "motivational", label: "✨ Motivational" },
+    { value: "mix", label: "🎉 Mix" },
 ];
 
 interface EditModalProps {
@@ -60,8 +62,19 @@ function EditModal({ post, onClose, onSave }: EditModalProps) {
         startTransition(async () => {
             const result = await editPost(post._id, formData);
             if (result.success) {
-                toast.success("Shayari updated! Pending re-approval. ✅");
-                onSave({ ...post, status: "pending", slug: result.slug ?? post.slug });
+                toast.success(`${post.type === "kavita" ? "Kavita" : "Shayari"} updated! Pending re-approval. ✅`);
+                onSave({
+                    ...post,
+                    title: (formData.get("title") as string)?.trim() || post.title,
+                    category: (formData.get("category") as string) || post.category,
+                    content: (formData.get("content") as string)?.trim() || post.content,
+                    seoTitle: (formData.get("seoTitle") as string)?.trim() || post.seoTitle,
+                    metaDescription: (formData.get("metaDescription") as string)?.trim() || post.metaDescription,
+                    metaKeywords: (formData.get("metaKeywords") as string)?.trim() || post.metaKeywords,
+                    meaning: (formData.get("meaning") as string)?.trim() || post.meaning,
+                    status: "pending",
+                    slug: result.slug ?? post.slug,
+                });
                 onClose();
             } else {
                 toast.error(result.error || "Failed to update");
@@ -116,7 +129,7 @@ function EditModal({ post, onClose, onSave }: EditModalProps) {
                     {/* Content */}
                     <div>
                         <label className="flex items-center gap-2 text-sm font-medium mb-2 text-purple-300">
-                            <AlignLeft size={14} /> Shayari
+                            <AlignLeft size={14} /> {post.type === "kavita" ? "Kavita" : "Shayari"}
                         </label>
                         <textarea
                             name="content"
@@ -127,6 +140,33 @@ function EditModal({ post, onClose, onSave }: EditModalProps) {
                             required
                         />
                     </div>
+
+                    {/* Kavita-only SEO fields so editing preserves & updates SEO metadata */}
+                    {post.type === "kavita" && (
+                        <div className="space-y-3 p-4 rounded-xl" style={{ background: "rgba(124,58,237,0.08)", border: "1px solid rgba(124,58,237,0.18)" }}>
+                            <p className="text-xs font-semibold text-purple-300">🔍 Kavita SEO Settings</p>
+                            <div>
+                                <label className="block text-xs font-medium mb-1 text-purple-300">Custom Slug</label>
+                                <input name="customSlug" defaultValue={post.slug} maxLength={100} className="input-field text-sm" />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-medium mb-1 text-purple-300">SEO Title</label>
+                                <input name="seoTitle" defaultValue={post.seoTitle ?? ""} maxLength={120} className="input-field text-sm" />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-medium mb-1 text-purple-300">Meta Description</label>
+                                <textarea name="metaDescription" defaultValue={post.metaDescription ?? ""} rows={2} maxLength={200} className="input-field text-sm resize-none" />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-medium mb-1 text-purple-300">Meta Keywords</label>
+                                <input name="metaKeywords" defaultValue={post.metaKeywords ?? ""} maxLength={300} className="input-field text-sm" />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-medium mb-1 text-purple-300">Meaning / Context (Optional)</label>
+                                <textarea name="meaning" defaultValue={post.meaning ?? ""} rows={2} maxLength={1000} className="input-field text-sm resize-none shayari-text" />
+                            </div>
+                        </div>
+                    )}
 
                     {/* Image */}
                     <div>
@@ -262,7 +302,7 @@ export default function UserDashboardClient({ posts: initialPosts }: { posts: Po
                             </div>
                             <div className="flex gap-2">
                                 {post.status === "approved" && (
-                                    <Link href="/" className="btn-ghost text-xs flex-1 justify-center">
+                                    <Link href={post.type === "kavita" ? `/kavita/${post.slug}` : "/"} className="btn-ghost text-xs flex-1 justify-center">
                                         <ExternalLink size={12} /> View
                                     </Link>
                                 )}
@@ -334,7 +374,7 @@ export default function UserDashboardClient({ posts: initialPosts }: { posts: Po
                                         <td className="px-4 py-3">
                                             <div className="flex items-center gap-2">
                                                 {post.status === "approved" && (
-                                                    <Link href="/"
+                                                    <Link href={post.type === "kavita" ? `/kavita/${post.slug}` : "/"}
                                                         className="p-1.5 rounded-lg text-purple-300/60 hover:text-purple-300 hover:bg-purple-500/10 transition-all"
                                                         title="View Live">
                                                         <ExternalLink size={14} />

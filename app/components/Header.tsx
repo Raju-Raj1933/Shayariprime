@@ -22,19 +22,17 @@ const AdminVerifyModal = dynamic(() => import("@/app/components/AdminVerifyModal
 export default function Header() {
     const { data: session } = useSession();
     const pathname = usePathname();
-    const [isMenuOpen, setIsMenuOpen] = useState(false);
+    const [menuOpenPath, setMenuOpenPath] = useState<string | null>(null);
+    const isMenuOpen = menuOpenPath === pathname;
+    const setIsMenuOpen = (open: boolean) => setMenuOpenPath(open ? pathname : null);
     const [scrolled, setScrolled] = useState(false);
     const isAdmin = (session?.user as { role?: string })?.role === "admin";
 
     useEffect(() => {
         const handleScroll = () => setScrolled(window.scrollY > 20);
-        window.addEventListener("scroll", handleScroll);
+        window.addEventListener("scroll", handleScroll, { passive: true });
         return () => window.removeEventListener("scroll", handleScroll);
     }, []);
-
-    useEffect(() => {
-        setIsMenuOpen(false);
-    }, [pathname]);
 
     // Prevent body scroll when menu is open
     useEffect(() => {
@@ -79,10 +77,11 @@ export default function Header() {
             : []),
     ];
 
-    const isActive = (href: string) =>
-        href === "/kavita"
-            ? pathname === "/kavita" || pathname === "/"
-            : pathname.startsWith(href);
+    const isActive = (href: string) => {
+        if (href === "/") return pathname === "/" || pathname.startsWith("/category");
+        if (href === "/kavita") return pathname === "/kavita" || pathname.startsWith("/kavita/");
+        return pathname.startsWith(href);
+    };
 
     return (
         <>

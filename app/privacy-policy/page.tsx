@@ -4,6 +4,7 @@ import Link from 'next/link';
 export const metadata: Metadata = {
     title: 'Privacy Policy',
     description: 'Privacy Policy for Shayariprime.',
+    alternates: { canonical: '/privacy-policy' },
 };
 
 export default function PrivacyPolicyPage() {
@@ -30,8 +31,8 @@ export default function PrivacyPolicyPage() {
                         </p>
                         <p className="mb-2">
                             This policy applies to the website:{' '}
-                            <a href="https://shayariprime.com" target="_blank" rel="noopener noreferrer" className="text-purple-400 hover:text-purple-300 underline underline-offset-2 break-all">
-                                https://shayariprime.com
+                            <a href="https://www.shayariprime.com" target="_blank" rel="noopener noreferrer" className="text-purple-400 hover:text-purple-300 underline underline-offset-2 break-all">
+                                https://www.shayariprime.com
                             </a>
                         </p>
                         <p>
@@ -182,8 +183,8 @@ export default function PrivacyPolicyPage() {
                             </p>
                             <p className="flex items-center gap-2">
                                 <span className="text-xl">🌍</span>
-                                <a href="https://shayariprime.com" target="_blank" rel="noopener noreferrer" className="text-purple-400 hover:text-purple-300 underline underline-offset-2 break-all">
-                                    https://shayariprime.com
+                                <a href="https://www.shayariprime.com" target="_blank" rel="noopener noreferrer" className="text-purple-400 hover:text-purple-300 underline underline-offset-2 break-all">
+                                    https://www.shayariprime.com
                                 </a>
                             </p>
                             <p className="flex items-center gap-2">

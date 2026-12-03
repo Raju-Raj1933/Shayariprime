@@ -16,6 +16,7 @@ const categoryColors: Record<string, string> = {
     sad: "#93c5fd",
     romantic: "#f9a8d4",
     motivational: "#fcd34d",
+    mix: "#6ee7b7",
 };
 
 const statusConfig: Record<string, { label: string; color: string; icon: React.ReactNode }> = {
@@ -115,6 +116,7 @@ export default function DashboardClient({ posts: initialPosts }: { posts: PostDa
                     <option value="sad" style={{ background: "#1a1030" }}>Sad</option>
                     <option value="romantic" style={{ background: "#1a1030" }}>Romantic</option>
                     <option value="motivational" style={{ background: "#1a1030" }}>Motivational</option>
+                    <option value="mix" style={{ background: "#1a1030" }}>Mix</option>
                 </select>
                 <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} className="input-field sm:max-w-[160px]">
                     <option value="all" style={{ background: "#1a1030" }}>All Status</option>
@@ -171,7 +173,7 @@ export default function DashboardClient({ posts: initialPosts }: { posts: PostDa
                             )}
 
                             <div className="flex gap-2">
-                                <Link href="/" className="btn-ghost text-xs flex-1 justify-center">
+                                <Link href={post.type === "kavita" ? `/kavita/${post.slug}` : "/"} className="btn-ghost text-xs flex-1 justify-center">
                                     <ExternalLink size={12} /> View
                                 </Link>
                                 <button onClick={() => handleDelete(post._id, post.title)}
@@ -239,7 +241,7 @@ export default function DashboardClient({ posts: initialPosts }: { posts: PostDa
                                         </td>
                                         <td className="px-4 py-3">
                                             <div className="flex items-center gap-1.5">
-                                                <Link href="/"
+                                                <Link href={post.type === "kavita" ? `/kavita/${post.slug}` : "/"}
                                                     className="p-1.5 rounded-lg text-purple-300/60 hover:text-purple-300 hover:bg-purple-500/10 transition-all"
                                                     title="View">
                                                     <ExternalLink size={14} />

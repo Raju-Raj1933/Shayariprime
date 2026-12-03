@@ -3,7 +3,7 @@
 import connectDB from "@/app/lib/mongodb";
 import Post from "@/app/models/Post";
 import { auth } from "@/auth";
-import { revalidatePath, unstable_cache } from "next/cache";
+import { revalidatePath, unstable_cache, updateTag } from "next/cache";
 import { v2 as cloudinary } from "cloudinary";
 
 // Configure Cloudinary
@@ -41,11 +41,41 @@ async function uploadImageToCloudinary(imageFile: File) {
     });
 }
 
+// Revalidate public listing, category, detail, sitemap, and dashboard routes
+function revalidatePostRoutes(opts?: {
+    slug?: string;
+    oldSlug?: string;
+    category?: string;
+    oldCategory?: string;
+    type?: string;
+}) {
+    updateTag("posts");
+    revalidatePath("/");
+    revalidatePath("/kavita");
+    revalidatePath("/sitemap.xml");
+    revalidatePath("/dashboard");
+    revalidatePath("/my-dashboard");
+
+    if (opts?.category) {
+        revalidatePath(`/category/${opts.category}`);
+        revalidatePath(`/kavita/category/${opts.category}`);
+    }
+    if (opts?.oldCategory && opts.oldCategory !== opts.category) {
+        revalidatePath(`/category/${opts.oldCategory}`);
+        revalidatePath(`/kavita/category/${opts.oldCategory}`);
+    }
+    if (opts?.slug && opts.type === "kavita") {
+        revalidatePath(`/kavita/${opts.slug}`);
+    }
+    if (opts?.oldSlug && opts.oldSlug !== opts.slug && opts.type === "kavita") {
+        revalidatePath(`/kavita/${opts.oldSlug}`);
+    }
+}
+
 // Ensure unique slug
 async function ensureUniqueSlug(baseSlug: string, excludeId?: string): Promise<string> {
     let slug = baseSlug;
     let count = 0;
-    // eslint-disable-next-line no-constant-condition
     while (true) {
         const existing = await Post.findOne({ slug });
         if (!existing || (excludeId && existing._id.toString() === excludeId)) break;
@@ -69,11 +99,26 @@ export async function addPost(formData: FormData) {
     const postType = (formData.get("type") as string) || "shayari";
     const imageFile = formData.get("image") as File;
 
+    // Kavita-only SEO fields
+    const customSlug = (formData.get("customSlug") as string)?.trim() || "";
+    const seoTitle = (formData.get("seoTitle") as string)?.trim() || "";
+    const metaDesc = (formData.get("metaDescription") as string)?.trim() || "";
+    const metaKeywords = (formData.get("metaKeywords") as string)?.trim() || "";
+    const meaning = (formData.get("meaning") as string)?.trim() || "";
+
     if (!title || !content || !category || !imageFile) {
         return { success: false, error: "All fields including image are required" };
     }
     if (!["shayari", "kavita"].includes(postType)) {
         return { success: false, error: "Invalid post type" };
+    }
+    // Server-side image size guard (1 MB max)
+    const MAX_IMAGE_BYTES = 1 * 1024 * 1024;
+    if (imageFile.size > MAX_IMAGE_BYTES) {
+        return {
+            success: false,
+            error: `Image too large (${(imageFile.size / 1024 / 1024).toFixed(1)} MB). Please upload an image below 1 MB.`,
+        };
     }
 
     try {
@@ -82,13 +127,15 @@ export async function addPost(formData: FormData) {
         // Upload image to Cloudinary
         const uploadResult = await uploadImageToCloudinary(imageFile);
 
-        const baseSlug = generateSlug(title);
+        // For kavita: use customSlug if provided, else auto-generate from title
+        const baseSlug = (postType === "kavita" && customSlug)
+            ? customSlug.toLowerCase().replace(/[^a-z0-9\s-]/g, "").replace(/[\s_]+/g, "-").replace(/^-+|-+$/g, "").substring(0, 80)
+            : generateSlug(title);
         const slug = await ensureUniqueSlug(baseSlug);
 
-        const metaDescription = content
-            .replace(/\n/g, " ")
-            .trim()
-            .substring(0, 155);
+        const metaDescription = (postType === "kavita" && metaDesc)
+            ? metaDesc.substring(0, 200)
+            : content.replace(/\n/g, " ").trim().substring(0, 155);
 
         const post = await Post.create({
             title,
@@ -100,15 +147,18 @@ export async function addPost(formData: FormData) {
             author: (session.user as { id: string }).id,
             slug,
             metaDescription,
+            // Kavita-only SEO fields
+            ...(postType === "kavita" && {
+                seoTitle: seoTitle || undefined,
+                metaKeywords: metaKeywords || undefined,
+                meaning: meaning || undefined,
+            }),
             views: 0,
             // Admins get approved immediately; users go pending
             status: isAdmin ? "approved" : "pending",
         });
 
-        revalidatePath("/");
-        revalidatePath("/kavita");
-        revalidatePath("/dashboard");
-        revalidatePath("/my-dashboard");
+        revalidatePostRoutes({ slug: post.slug, category, type: postType });
         return { success: true, slug: post.slug, status: post.status };
     } catch (error) {
         console.error("Add post error:", error);
@@ -129,6 +179,13 @@ export async function editPost(postId: string, formData: FormData) {
     const category = formData.get("category") as string;
     const imageFile = formData.get("image") as File | null;
 
+    // Kavita-only SEO fields
+    const customSlug = (formData.get("customSlug") as string)?.trim() || "";
+    const seoTitle = (formData.get("seoTitle") as string)?.trim() || "";
+    const metaDesc = (formData.get("metaDescription") as string)?.trim() || "";
+    const metaKeywords = (formData.get("metaKeywords") as string)?.trim() || "";
+    const meaning = (formData.get("meaning") as string)?.trim() || "";
+
     if (!title || !content || !category) {
         return { success: false, error: "Title, content and category are required" };
     }
@@ -143,15 +200,35 @@ export async function editPost(postId: string, formData: FormData) {
             return { success: false, error: "Unauthorized" };
         }
 
+        const oldCategory = post.category;
+        const oldSlug = post.slug;
+
         // Update fields
         post.title = title.trim();
         post.content = content.trim();
-        post.category = category as "sad" | "romantic" | "motivational";
-        post.metaDescription = content.replace(/\n/g, " ").trim().substring(0, 155);
+        post.category = category as "sad" | "romantic" | "motivational" | "mix";
 
-        // Update slug if title changed
-        const baseSlug = generateSlug(title);
-        post.slug = await ensureUniqueSlug(baseSlug, postId);
+        // For kavita: use manual meta description (preserve existing if omitted); for shayari: auto-generate
+        post.metaDescription = (post.type === "kavita" && metaDesc)
+            ? metaDesc.substring(0, 200)
+            : (post.type === "kavita" && post.metaDescription)
+                ? post.metaDescription
+                : content.replace(/\n/g, " ").trim().substring(0, 155);
+
+        // Update slug: for kavita use customSlug if provided, else preserve existing slug
+        if (post.type === "kavita") {
+            if (customSlug) {
+                const sanitized = customSlug.toLowerCase().replace(/[^a-z0-9\s-]/g, "").replace(/[\s_]+/g, "-").replace(/^-+|-+$/g, "").substring(0, 80);
+                if (sanitized) {
+                    post.slug = await ensureUniqueSlug(sanitized, postId);
+                }
+            }
+            post.seoTitle = seoTitle || undefined;
+            post.metaKeywords = metaKeywords || undefined;
+            post.meaning = meaning || undefined;
+        } else {
+            post.slug = await ensureUniqueSlug(generateSlug(title), postId);
+        }
 
         // If user (non-admin) edits, reset to pending for re-approval
         if (!isAdmin) {
@@ -170,11 +247,13 @@ export async function editPost(postId: string, formData: FormData) {
         }
 
         await post.save();
-        revalidatePath("/");
-        revalidatePath("/kavita");
-        revalidatePath("/dashboard");
-        revalidatePath("/my-dashboard");
-        revalidatePath(`/shayari/${post.slug}`);
+        revalidatePostRoutes({
+            slug: post.slug,
+            oldSlug,
+            category: post.category,
+            oldCategory,
+            type: post.type,
+        });
         return { success: true, slug: post.slug };
     } catch (error) {
         console.error("Edit post error:", error);
@@ -190,11 +269,8 @@ export async function approvePost(postId: string) {
     }
     try {
         await connectDB();
-        await Post.findByIdAndUpdate(postId, { status: "approved" });
-        revalidatePath("/");
-        revalidatePath("/kavita");
-        revalidatePath("/dashboard");
-        revalidatePath("/my-dashboard");
+        const post = await Post.findByIdAndUpdate(postId, { status: "approved" }, { new: true });
+        revalidatePostRoutes({ slug: post?.slug, category: post?.category, type: post?.type });
         return { success: true };
     } catch (error) {
         console.error("Approve error:", error);
@@ -210,11 +286,8 @@ export async function rejectPost(postId: string) {
     }
     try {
         await connectDB();
-        await Post.findByIdAndUpdate(postId, { status: "rejected" });
-        revalidatePath("/");
-        revalidatePath("/kavita");
-        revalidatePath("/dashboard");
-        revalidatePath("/my-dashboard");
+        const post = await Post.findByIdAndUpdate(postId, { status: "rejected" }, { new: true });
+        revalidatePostRoutes({ slug: post?.slug, category: post?.category, type: post?.type });
         return { success: true };
     } catch (error) {
         console.error("Reject error:", error);
@@ -238,7 +311,10 @@ export interface PostData {
     createdAt: string;
     author?: { name: string };
     status?: string;
+    seoTitle?: string;
     metaDescription?: string;
+    metaKeywords?: string;
+    meaning?: string;
 }
 
 export async function fetchPosts(
@@ -298,7 +374,10 @@ export async function fetchPosts(
                     createdAt: p.createdAt.toISOString(),
                     author: rawAuthor ? { name: rawAuthor.name } : undefined,
                     status: p.status,
+                    seoTitle: (p as unknown as { seoTitle?: string }).seoTitle,
                     metaDescription: p.metaDescription,
+                    metaKeywords: (p as unknown as { metaKeywords?: string }).metaKeywords,
+                    meaning: (p as unknown as { meaning?: string }).meaning,
                 };
             }),
             total,
@@ -333,6 +412,10 @@ export async function fetchMyPosts(): Promise<PostData[]> {
             slug: p.slug,
             createdAt: p.createdAt.toISOString(),
             status: p.status,
+            seoTitle: (p as unknown as { seoTitle?: string }).seoTitle,
+            metaDescription: p.metaDescription,
+            metaKeywords: (p as unknown as { metaKeywords?: string }).metaKeywords,
+            meaning: (p as unknown as { meaning?: string }).meaning,
         }));
     } catch (error) {
         console.error("Fetch my posts error:", error);
@@ -484,7 +567,7 @@ export async function fetchAllSlugs(): Promise<{ slug: string; type: string; upd
     }
 }
 
-// --- LIKE POST ---
+// --- LIKE POST (atomic — single MongoDB round-trip per toggle) ---
 export async function likePost(postId: string) {
     const session = await auth();
     if (!session?.user) {
@@ -495,27 +578,35 @@ export async function likePost(postId: string) {
 
     try {
         await connectDB();
-        const post = await Post.findById(postId);
-        if (!post) return { success: false, error: "Post not found" };
 
-        const likedIndex = post.likes.findIndex(
-            (id) => id.toString() === userId
+        // Step 1: Check if user already liked (lean read — no full document)
+        const existing = await Post.findById(postId, "likes slug").lean();
+        if (!existing) return { success: false, error: "Post not found" };
+
+        const alreadyLiked = existing.likes.some((id) => id.toString() === userId);
+
+        // Step 2: Atomic toggle — $pull if liked, $addToSet if not
+        const updated = await Post.findByIdAndUpdate(
+            postId,
+            alreadyLiked
+                ? { $pull: { likes: userId } }
+                : { $addToSet: { likes: userId } },
+            { new: true, projection: { likes: 1, slug: 1 } }
         );
 
-        if (likedIndex > -1) {
-            post.likes.splice(likedIndex, 1);
-        } else {
-            post.likes.push(userId as unknown as typeof post.likes[0]);
-        }
+        if (!updated) return { success: false, error: "Post not found" };
 
-        await post.save();
-        revalidatePath(`/shayari/${post.slug}`);
-        return { success: true, liked: likedIndex === -1, count: post.likes.length };
+        // Invalidate cached pages so likes are reflected on page refresh
+        revalidatePath("/");
+        revalidatePath("/kavita");
+        return { success: true, liked: !alreadyLiked, count: updated.likes.length };
     } catch (error) {
         console.error("Like error:", error);
         return { success: false, error: "Failed to like" };
     }
 }
+
+
 
 // --- DELETE POST (owner or admin) ---
 export async function deletePost(postId: string) {
@@ -541,9 +632,7 @@ export async function deletePost(postId: string) {
         }
 
         await Post.findByIdAndDelete(postId);
-        revalidatePath("/");
-        revalidatePath("/dashboard");
-        revalidatePath("/my-dashboard");
+        revalidatePostRoutes({ slug: post.slug, category: post.category, type: post.type });
         return { success: true };
     } catch (error) {
         console.error("Delete post error:", error);

@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { getCachedPosts } from "@/app/actions/postActions";
 import KavitaGrid from "@/app/components/KavitaGrid";
+import Breadcrumb from "@/app/components/Breadcrumb";
+import FAQSection from "@/app/components/FAQSection";
+import { kavitaFAQs } from "@/app/data/faqData";
 import Link from "next/link";
 import { BookOpen, TrendingUp, Feather, ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -13,6 +16,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
         sad: "Sad Kavita - दर्द भरी कविताएँ | Shayariprime",
         romantic: "Romantic Kavita - लव कविताएँ | Shayariprime",
         motivational: "Motivational Kavita - प्रेरणादायक कविताएँ | Shayariprime",
+        mix: "Mix Kavita - शुभकामना कविताएँ | Shayariprime",
     };
 
     const descriptions: Record<string, string> = {
@@ -20,15 +24,23 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
         sad: "Read heart-touching Sad Kavita in Hindi. A beautiful collection of dard bhari kavita and emotional poetry with original content.",
         romantic: "Discover deep Romantic Kavita and love poetry in Hindi. Soulful and meaningful words to express your love.",
         motivational: "Find highly inspiring Motivational Kavita in Hindi to encourage and uplift you towards success.",
+        mix: "Festival, Birthday, and special occasion Kavita in Hindi. Celebrate every moment with heartfelt poetry on Shayariprime.",
     };
 
     const title = titles[category] || titles.all;
     const description = descriptions[category] || descriptions.all;
-    const url = category === "all" ? "https://shayariprime.com/kavita" : `https://shayariprime.com/kavita?category=${category}`;
+    const url = category === "all" ? "https://www.shayariprime.com/kavita" : `https://www.shayariprime.com/kavita/category/${category}`;
 
     return {
-        title,
+        title: { absolute: title },
         description,
+        keywords: [
+            `${category === "all" ? "" : category + " "}kavita in hindi`,
+            "hindi kavita",
+            "hindi poetry",
+            "shayari",
+            "shayariprime",
+        ].join(", "),
         alternates: { canonical: url },
         openGraph: {
             title,
@@ -36,6 +48,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
             url,
             type: "website",
             siteName: "Shayariprime",
+            locale: "hi_IN",
         },
         twitter: {
             card: "summary_large_image",
@@ -53,6 +66,7 @@ const categoryMeta: Record<string, { titleHi: string; desc: string; emoji: strin
     sad: { titleHi: "दर्द की कविताएँ", desc: "Sad Kavita", emoji: "💔" },
     romantic: { titleHi: "रोमांटिक कविताएँ", desc: "Romantic Kavita", emoji: "🌹" },
     motivational: { titleHi: "प्रेरणादायक कविताएँ", desc: "Motivational Kavita", emoji: "✨" },
+    mix: { titleHi: "शुभकामना कविताएँ", desc: "Mix Kavita", emoji: "🎉" },
 };
 
 const categories = [
@@ -60,6 +74,7 @@ const categories = [
     { value: "sad", label: "[ SAD ]" },
     { value: "romantic", label: "[ ROMANTIC ]" },
     { value: "motivational", label: "[ MOTIVATIONAL ]" },
+    { value: "mix", label: "[ MIX ]" },
 ];
 
 export default async function KavitaPage({
@@ -87,19 +102,53 @@ export default async function KavitaPage({
         "@type": "CollectionPage",
         "name": meta.titleHi,
         "description": meta.desc,
-        "url": category === "all" ? "https://shayariprime.com/kavita" : `https://shayariprime.com/kavita?category=${category}`,
+        "url": category === "all" ? "https://www.shayariprime.com/kavita" : `https://www.shayariprime.com/kavita/category/${category}`,
+        "publisher": {
+            "@type": "Organization",
+            "name": "Shayariprime",
+            "url": "https://www.shayariprime.com"
+        },
+        "inLanguage": "hi",
     };
+    // Preload LCP image for the first card
+    const firstImageUrl = posts[0]?.image
+        ? (posts[0].image.includes("w_400,h_360")
+            ? posts[0].image
+            : posts[0].image.includes("cloudinary.com")
+                ? posts[0].image.replace("/upload/", "/upload/w_400,h_360,c_pad,b_auto,f_auto,q_60/")
+                : posts[0].image)
+        : null;
 
     return (
         /* ── Kota Factory Black & White wrapper ────────────────────── */
         <div className="kavita-bw">
+            {/* Preload LCP image — starts fetch during HTML parse */}
+            {firstImageUrl && (
+                <link
+                    rel="preload"
+                    as="image"
+                    href={firstImageUrl}
+                    fetchPriority="high"
+                />
+            )}
             <script
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
             />
 
+            {/* Breadcrumb — kavita monochrome theme */}
+            <div className="max-w-7xl mx-auto px-4 pt-4">
+                <Breadcrumb
+                    variant="kavita"
+                    items={[
+                        { label: "Kavita", href: "/kavita" },
+                        ...(category !== "all" ? [{ label: meta.titleHi }] : []),
+                    ]}
+                />
+            </div>
+
             {/* ── Hero ────────────────────────────────────────────────── */}
-            <section className="pt-10 pb-12 px-4 text-center">
+            <section className="pt-4 pb-12 px-4 text-center">
                 {/* Eyebrow badge */}
                 <div
                     className="inline-flex items-center gap-2 px-4 py-1.5 rounded-sm text-xs mb-8 font-mono uppercase tracking-[0.2em]"
@@ -162,7 +211,7 @@ export default async function KavitaPage({
                         return (
                             <Link
                                 key={cat.value}
-                                href={`?category=${cat.value}&page=1`}
+                                href={cat.value === "all" ? "/kavita" : `/kavita/category/${cat.value}`}
                                 scroll={false}
                                 aria-current={isActive ? "page" : undefined}
                                 className="px-5 py-2 text-xs uppercase tracking-widest transition-all duration-200"
@@ -230,7 +279,7 @@ export default async function KavitaPage({
                             >
                                 {page > 1 && (
                                     <Link
-                                        href={`?category=${category}&page=${page - 1}`}
+                                        href={category && category !== "all" ? `/kavita/category/${category}?page=${page - 1}` : `/kavita?page=${page - 1}`}
                                         className="w-9 h-9 flex items-center justify-center transition-all"
                                         aria-label="Previous page"
                                         style={{
@@ -249,7 +298,7 @@ export default async function KavitaPage({
                                                 <span style={{ color: "var(--kv-text-muted)" }} className="text-xs">…</span>
                                             )}
                                             <Link
-                                                href={`?category=${category}&page=${p}`}
+                                                href={category && category !== "all" ? `/kavita/category/${category}?page=${p}` : `/kavita?page=${p}`}
                                                 className="w-9 h-9 flex items-center justify-center text-xs transition-all"
                                                 aria-current={p === page ? "page" : undefined}
                                                 style={
@@ -272,7 +321,7 @@ export default async function KavitaPage({
                                     ))}
                                 {page < totalPages && (
                                     <Link
-                                        href={`?category=${category}&page=${page + 1}`}
+                                        href={category && category !== "all" ? `/kavita/category/${category}?page=${page + 1}` : `/kavita?page=${page + 1}`}
                                         className="w-9 h-9 flex items-center justify-center transition-all"
                                         aria-label="Next page"
                                         style={{
@@ -314,7 +363,7 @@ export default async function KavitaPage({
                         className="font-mono text-xs uppercase tracking-[0.2em] mb-4"
                         style={{ color: "var(--kv-text-muted)" }}
                     >
-                        // about
+                        {"// about"}
                     </p>
                     <h2
                         className="text-xl font-bold mb-4"
@@ -329,12 +378,15 @@ export default async function KavitaPage({
                         style={{ color: "var(--kv-text-sub)" }}
                     >
                         India&apos;s premier destination for{" "}
-                        <Link href="/kavita?category=sad" style={{ color: "var(--kv-red)" }}>Sad Kavita</Link>,{" "}
-                        <Link href="/kavita?category=romantic" style={{ color: "var(--kv-text)" }}>Romantic Poetry</Link>, and{" "}
-                        <Link href="/kavita?category=motivational" style={{ color: "var(--kv-text-sub)" }}>Motivational Shayari</Link>.
+                        <Link href="/kavita/category/sad" style={{ color: "var(--kv-red)" }}>Sad Kavita</Link>,{" "}
+                        <Link href="/kavita/category/romantic" style={{ color: "var(--kv-text)" }}>Romantic Poetry</Link>, and{" "}
+                        <Link href="/kavita/category/motivational" style={{ color: "var(--kv-text-sub)" }}>Motivational Shayari</Link>.
                     </p>
                 </div>
             </section>
+
+            {/* FAQ Section — SEO-rich accordion with JSON-LD */}
+            <FAQSection faqs={kavitaFAQs} variant="kavita" />
         </div>
     );
 }

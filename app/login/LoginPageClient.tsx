@@ -55,6 +55,11 @@ export default function LoginPageClient() {
     const searchParams = useSearchParams();
     const error = searchParams.get("error");
     const verified = searchParams.get("verified");
+    const rawCallbackUrl = searchParams.get("callbackUrl");
+    const callbackUrl =
+        rawCallbackUrl && rawCallbackUrl.startsWith("/") && !rawCallbackUrl.startsWith("//")
+            ? rawCallbackUrl
+            : "/";
 
     const [isLogin, setIsLogin] = useState(true);
     const [showPassword, setShowPassword] = useState(false);
@@ -75,6 +80,28 @@ export default function LoginPageClient() {
             toast.success("Email verified! You can now log in. 🎉");
         }
     }, [verified]);
+
+    // ── Google credential callback ─────────────────────────────────────────
+    // Passes the id_token directly to NextAuth — verified server-side inside authorize().
+    // No /api/auth/google round-trip needed (eliminates double DB lookup).
+    const handleGoogleCredential = useCallback(async (response: { credential: string }) => {
+        try {
+            const result = await signIn("google-login", {
+                credential: response.credential,
+                redirect: false,
+            });
+
+            if (result?.ok) {
+                toast.success("Signed in with Google! 🎉");
+                router.push(callbackUrl);
+                router.refresh();
+            } else {
+                toast.error("Google Sign-In failed. Please try again.");
+            }
+        } catch {
+            toast.error("Something went wrong with Google Sign-In.");
+        }
+    }, [router, callbackUrl]);
 
     // Initialise Google Sign-In button after GSI script loads
     const initGoogleSignIn = useCallback(() => {
@@ -99,7 +126,7 @@ export default function LoginPageClient() {
                 shape: "rectangular",
             });
         }
-    }, [googleClientId]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [googleClientId, handleGoogleCredential]);
 
     // Re-render Google button when switching tabs (DOM may re-mount the div)
     useEffect(() => {
@@ -117,28 +144,6 @@ export default function LoginPageClient() {
             });
         }
     }, [isLogin, googleClientId]);
-
-    // ── Google credential callback ─────────────────────────────────────────
-    // Passes the id_token directly to NextAuth — verified server-side inside authorize().
-    // No /api/auth/google round-trip needed (eliminates double DB lookup).
-    const handleGoogleCredential = async (response: { credential: string }) => {
-        try {
-            const result = await signIn("google-login", {
-                credential: response.credential,
-                redirect: false,
-            });
-
-            if (result?.ok) {
-                toast.success("Signed in with Google! 🎉");
-                router.push("/");
-                router.refresh();
-            } else {
-                toast.error("Google Sign-In failed. Please try again.");
-            }
-        } catch {
-            toast.error("Something went wrong with Google Sign-In.");
-        }
-    };
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -166,7 +171,7 @@ export default function LoginPageClient() {
                 }
             } else {
                 toast.success("Welcome back! 🎉");
-                router.push("/");
+                router.push(callbackUrl);
                 router.refresh();
             }
         });

@@ -3,6 +3,7 @@ import Link from 'next/link';
 export const metadata: Metadata = {
     title: 'Terms and Conditions',
     description: 'Terms and conditions for using Shayariprime.',
+    alternates: { canonical: '/terms-and-conditions' },
 };
 
 export default function TermsAndConditionsPage() {

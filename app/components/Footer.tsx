@@ -5,19 +5,21 @@ const footerSections = [
     {
         title: "Shayari Categories (शायरी श्रेणियाँ)",
         links: [
-            { href: "/?category=all&page=1", label: "All Shayari (मिक्स शायरी)" },
+            { href: "/", label: "All Shayari (मिक्स शायरी)" },
             { href: "/category/sad", label: "Sad Shayari (दर्द भरी शायरी)" },
             { href: "/category/romantic", label: "Romantic Shayari (रोमांटिक शायरी)" },
             { href: "/category/motivational", label: "Motivational Shayari (प्रेरणादायक शायरी)" },
+            { href: "/category/mix", label: "Mix Shayari (शुभकामना शायरी)" },
         ],
     },
     {
         title: "Kavita Categories (कविता श्रेणियाँ)",
         links: [
-            { href: "/kavita?category=all&page=1", label: "All Kavita (सभी कविताएँ)" },
-            { href: "/kavita?category=sad", label: "Sad Kavita (दर्द भरी कविताएँ)" },
-            { href: "/kavita?category=romantic", label: "Romantic Kavita (रोमांटिक कविताएँ)" },
-            { href: "/kavita?category=motivational", label: "Motivational Kavita (प्रेरणादायक कविताएँ)" },
+            { href: "/kavita", label: "All Kavita (सभी कविताएँ)" },
+            { href: "/kavita/category/sad", label: "Sad Kavita (दर्द भरी कविताएँ)" },
+            { href: "/kavita/category/romantic", label: "Romantic Kavita (रोमांटिक कविताएँ)" },
+            { href: "/kavita/category/motivational", label: "Motivational Kavita (प्रेरणादायक कविताएँ)" },
+            { href: "/kavita/category/mix", label: "Mix Kavita (शुभकामना कविताएँ)" },
         ],
     },
     {

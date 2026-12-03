@@ -2,7 +2,7 @@
 
 import { useState, useTransition, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
+
 import Image from "next/image";
 import {
     Image as ImageIcon,
@@ -22,12 +22,14 @@ const shayariCategories = [
     { value: "sad", label: "💔 Sad Shayari", labelHi: "दर्द शायरी" },
     { value: "romantic", label: "🌹 Romantic Shayari", labelHi: "रोमांटिक शायरी" },
     { value: "motivational", label: "✨ Motivational Shayari", labelHi: "प्रेरणादायक शायरी" },
+    { value: "mix", label: "🎉 Mix Shayari", labelHi: "शुभकामना शायरी" },
 ];
 
 const kavitaCategories = [
     { value: "sad", label: "💔 Sad Kavita", labelHi: "दर्द कविता" },
     { value: "romantic", label: "🌹 Romantic Kavita", labelHi: "रोमांटिक कविता" },
     { value: "motivational", label: "✨ Motivational Kavita", labelHi: "प्रेरणादायक कविता" },
+    { value: "mix", label: "🎉 Mix Kavita", labelHi: "शुभकामना कविता" },
 ];
 
 interface FieldError {
@@ -35,6 +37,10 @@ interface FieldError {
     category?: string;
     content?: string;
     image?: string;
+    customSlug?: string;
+    seoTitle?: string;
+    metaDescription?: string;
+    metaKeywords?: string;
 }
 
 function FieldErrorMsg({ msg }: { msg?: string }) {
@@ -52,6 +58,8 @@ export default function AddPostPage() {
     const fileRef = useRef<HTMLInputElement>(null);
     const [isPending, startTransition] = useTransition();
     const [imagePreview, setImagePreview] = useState<string | null>(null);
+    const [imageFileSizeMB, setImageFileSizeMB] = useState<number | null>(null);
+    const [imageSizeError, setImageSizeError] = useState<string | null>(null);
     const [charCount, setCharCount] = useState(0);
     const [formError, setFormError] = useState<string | null>(null);
     const [fieldErrors, setFieldErrors] = useState<FieldError>({});
@@ -66,16 +74,26 @@ export default function AddPostPage() {
     const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (!file) return;
+
+        const fileSizeMB = file.size / 1024 / 1024;
+        setImageFileSizeMB(fileSizeMB);
+
         if (file.size > MAX_IMAGE_BYTES) {
-            toast.error(
-                `⚠️ Image too large! Please upload an image below ${MAX_IMAGE_MB} MB. Your file is ${(file.size / 1024 / 1024).toFixed(1)} MB.`,
-                { duration: 5000 }
+            setImageSizeError(
+                `⚠️ Image too large (${fileSizeMB.toFixed(1)} MB)! Please upload an image below ${MAX_IMAGE_MB} MB.`
             );
+            toast.error(
+                `Image too large! Please compress it below ${MAX_IMAGE_MB} MB.`,
+                { duration: 4000 }
+            );
+            // Clear the file input so it won't be submitted
             e.target.value = "";
             setImagePreview(null);
             return;
         }
-        // Clear image error once user selects a valid file
+
+        // Valid file — clear all image errors
+        setImageSizeError(null);
         setFieldErrors((prev) => ({ ...prev, image: undefined }));
         const reader = new FileReader();
         reader.onloadend = () => setImagePreview(reader.result as string);
@@ -102,6 +120,26 @@ export default function AddPostPage() {
             errors.image = "Please upload a cover image — it is required.";
         } else if (imageFile.size > MAX_IMAGE_BYTES) {
             errors.image = `Image too large! Max allowed: ${MAX_IMAGE_MB} MB. Your file: ${(imageFile.size / 1024 / 1024).toFixed(1)} MB.`;
+        }
+
+        // Kavita-only SEO fields are required
+        if ((formData.get("type") as string) === "kavita") {
+            const customSlug = (formData.get("customSlug") as string)?.trim();
+            const seoTitle = (formData.get("seoTitle") as string)?.trim();
+            const metaDescription = (formData.get("metaDescription") as string)?.trim();
+            const metaKeywords = (formData.get("metaKeywords") as string)?.trim();
+
+            if (!customSlug) errors.customSlug = "Custom slug is required for Kavita.";
+            else if (!/^[a-z0-9][a-z0-9-]*[a-z0-9]$/.test(customSlug.toLowerCase().replace(/\s+/g, "-")))
+                errors.customSlug = "Slug should be in English (letters, numbers, hyphens only).";
+
+            if (!seoTitle) errors.seoTitle = "SEO Title is required for Kavita.";
+            else if (seoTitle.length < 10) errors.seoTitle = "SEO Title should be at least 10 characters.";
+
+            if (!metaDescription) errors.metaDescription = "Meta Description is required for Kavita.";
+            else if (metaDescription.length < 50) errors.metaDescription = "Meta Description should be at least 50 characters.";
+
+            if (!metaKeywords) errors.metaKeywords = "Meta Keywords are required for Kavita.";
         }
 
         return errors;
@@ -142,11 +180,7 @@ export default function AddPostPage() {
 
     return (
         <div className="max-w-2xl mx-auto px-4 py-8 md:py-12">
-            <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5 }}
-            >
+            <div className="fm-page-enter">
                 {/* Header */}
                 <div className="mb-8">
                     <h1 className="text-3xl md:text-4xl font-bold gradient-text mb-2">
@@ -299,6 +333,136 @@ export default function AddPostPage() {
                         </div>
                     </div>
 
+                    {/* ── Kavita SEO Fields (only for Kavita type) ──── */}
+                    {postType === "kavita" && (
+                        <div className="space-y-5 p-5 rounded-xl" style={{ background: "rgba(124,58,237,0.08)", border: "1px solid rgba(124,58,237,0.15)" }}>
+                            <p className="text-sm font-semibold text-purple-300 flex items-center gap-2">
+                                🔍 SEO Settings (Kavita Only)
+                            </p>
+
+                            {/* Custom Slug */}
+                            <div data-field-error={fieldErrors.customSlug ? "true" : undefined}>
+                                <label
+                                    htmlFor="customSlug"
+                                    className="flex items-center gap-2 text-sm font-medium mb-2 text-purple-300"
+                                >
+                                    🔗 Custom URL Slug <span className="text-pink-400">*</span>
+                                </label>
+                                <input
+                                    id="customSlug"
+                                    name="customSlug"
+                                    type="text"
+                                    maxLength={100}
+                                    placeholder="koi-bichadkar-nikhar-gaya-sad-shayari"
+                                    className="input-field"
+                                    aria-invalid={!!fieldErrors.customSlug}
+                                    style={fieldErrors.customSlug ? { borderColor: "rgba(239,68,68,0.6)" } : {}}
+                                    onChange={() => setFieldErrors((prev) => ({ ...prev, customSlug: undefined }))}
+                                />
+                                <p className="text-xs mt-1" style={{ color: "var(--color-text-muted)" }}>
+                                    English mein likho (e.g. dard-bhari-kavita-hindi). Spaces auto-convert to hyphens.
+                                </p>
+                                <FieldErrorMsg msg={fieldErrors.customSlug} />
+                            </div>
+
+                            {/* SEO Title */}
+                            <div data-field-error={fieldErrors.seoTitle ? "true" : undefined}>
+                                <label
+                                    htmlFor="seoTitle"
+                                    className="flex items-center gap-2 text-sm font-medium mb-2 text-purple-300"
+                                >
+                                    📝 SEO Title <span className="text-pink-400">*</span>
+                                </label>
+                                <input
+                                    id="seoTitle"
+                                    name="seoTitle"
+                                    type="text"
+                                    maxLength={120}
+                                    placeholder="कोई बिछड़कर निखर गया - Dard Bhari Shayari | ShayariPrime"
+                                    className="input-field"
+                                    aria-invalid={!!fieldErrors.seoTitle}
+                                    style={fieldErrors.seoTitle ? { borderColor: "rgba(239,68,68,0.6)" } : {}}
+                                    onChange={() => setFieldErrors((prev) => ({ ...prev, seoTitle: undefined }))}
+                                />
+                                <p className="text-xs mt-1" style={{ color: "var(--color-text-muted)" }}>
+                                    Yeh Google search results mein dikhega. Format: &quot;Hindi Line - Category | ShayariPrime&quot;
+                                </p>
+                                <FieldErrorMsg msg={fieldErrors.seoTitle} />
+                            </div>
+
+                            {/* Meta Description */}
+                            <div data-field-error={fieldErrors.metaDescription ? "true" : undefined}>
+                                <label
+                                    htmlFor="metaDescription"
+                                    className="flex items-center gap-2 text-sm font-medium mb-2 text-purple-300"
+                                >
+                                    📋 Meta Description <span className="text-pink-400">*</span>
+                                </label>
+                                <textarea
+                                    id="metaDescription"
+                                    name="metaDescription"
+                                    rows={2}
+                                    maxLength={200}
+                                    placeholder="इस कविता में बिछड़ने के दर्द और तन्हाई को बयां किया गया है। पढ़ें दर्द भरी शायरी ShayariPrime पर।"
+                                    className="input-field resize-none"
+                                    aria-invalid={!!fieldErrors.metaDescription}
+                                    style={fieldErrors.metaDescription ? { borderColor: "rgba(239,68,68,0.6)" } : {}}
+                                    onChange={() => setFieldErrors((prev) => ({ ...prev, metaDescription: undefined }))}
+                                />
+                                <p className="text-xs mt-1" style={{ color: "var(--color-text-muted)" }}>
+                                    155-200 chars. Google search mein poem ke niche yeh text dikhega.
+                                </p>
+                                <FieldErrorMsg msg={fieldErrors.metaDescription} />
+                            </div>
+
+                            {/* Meta Keywords */}
+                            <div data-field-error={fieldErrors.metaKeywords ? "true" : undefined}>
+                                <label
+                                    htmlFor="metaKeywords"
+                                    className="flex items-center gap-2 text-sm font-medium mb-2 text-purple-300"
+                                >
+                                    🏷️ Meta Keywords <span className="text-pink-400">*</span>
+                                </label>
+                                <input
+                                    id="metaKeywords"
+                                    name="metaKeywords"
+                                    type="text"
+                                    maxLength={300}
+                                    placeholder="दर्द भरी शायरी, sad shayari in hindi, बिछड़ना, tanha shayari"
+                                    className="input-field"
+                                    aria-invalid={!!fieldErrors.metaKeywords}
+                                    style={fieldErrors.metaKeywords ? { borderColor: "rgba(239,68,68,0.6)" } : {}}
+                                    onChange={() => setFieldErrors((prev) => ({ ...prev, metaKeywords: undefined }))}
+                                />
+                                <p className="text-xs mt-1" style={{ color: "var(--color-text-muted)" }}>
+                                    Comma separated keywords (Hindi + English dono).
+                                </p>
+                                <FieldErrorMsg msg={fieldErrors.metaKeywords} />
+                            </div>
+
+                            {/* Meaning / Context (Optional) */}
+                            <div>
+                                <label
+                                    htmlFor="meaning"
+                                    className="flex items-center gap-2 text-sm font-medium mb-2 text-purple-300"
+                                >
+                                    💡 Meaning / Context <span className="text-xs text-purple-400/60">(Optional)</span>
+                                </label>
+                                <textarea
+                                    id="meaning"
+                                    name="meaning"
+                                    rows={3}
+                                    maxLength={1000}
+                                    placeholder="इस कविता का अर्थ यह है कि जब कोई अपना बिछड़ जाता है तो दर्द से इंसान और मजबूत हो जाता है..."
+                                    className="input-field resize-none shayari-text"
+                                />
+                                <p className="text-xs mt-1" style={{ color: "var(--color-text-muted)" }}>
+                                    Kavita ke niche dikhega. Word count badhata hai aur long-tail keywords capture karta hai.
+                                </p>
+                            </div>
+                        </div>
+                    )}
+
                     {/* ── Image Upload ───────────────────────────────── */}
                     <div data-field-error={fieldErrors.image ? "true" : undefined}>
                         <label
@@ -332,13 +496,25 @@ export default function AddPostPage() {
                                         Click to change image
                                     </span>
                                 </div>
+                                {/* File size badge on preview */}
+                                {imageFileSizeMB !== null && (
+                                    <div
+                                        className="absolute bottom-2 right-2 px-2 py-1 rounded-md text-xs font-medium"
+                                        style={{
+                                            background: "rgba(0,0,0,0.7)",
+                                            color: imageFileSizeMB > MAX_IMAGE_MB ? "#fca5a5" : "#86efac",
+                                        }}
+                                    >
+                                        {imageFileSizeMB.toFixed(2)} MB
+                                    </div>
+                                )}
                             </div>
                         ) : (
                             <div
                                 onClick={() => fileRef.current?.click()}
                                 className="border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-colors hover:border-purple-400"
                                 style={{
-                                    borderColor: fieldErrors.image
+                                    borderColor: fieldErrors.image || imageSizeError
                                         ? "rgba(239,68,68,0.5)"
                                         : "rgba(124,58,237,0.3)",
                                 }}
@@ -352,8 +528,30 @@ export default function AddPostPage() {
                                     Click to upload cover image
                                 </p>
                                 <p className="text-xs mt-1" style={{ color: "var(--color-text-muted)" }}>
-                                    PNG, JPG, WEBP — Max 1 MB
+                                    PNG, JPG, WEBP — Max {MAX_IMAGE_MB} MB
                                 </p>
+                            </div>
+                        )}
+
+                        {/* Persistent image size warning banner */}
+                        {imageSizeError && (
+                            <div
+                                className="mt-3 p-3 rounded-xl text-sm flex items-start gap-2"
+                                style={{
+                                    background: "rgba(239,68,68,0.12)",
+                                    border: "1px solid rgba(239,68,68,0.4)",
+                                    color: "#fca5a5",
+                                }}
+                                role="alert"
+                                aria-live="assertive"
+                            >
+                                <AlertCircle size={16} className="mt-0.5 shrink-0" style={{ color: "#f87171" }} />
+                                <div>
+                                    <p className="font-semibold">{imageSizeError}</p>
+                                    <p className="text-xs mt-1 opacity-80">
+                                        Tip: Use a tool like <a href="https://tinypng.com" target="_blank" rel="noopener noreferrer" className="underline text-purple-300 hover:text-purple-200">TinyPNG</a> or <a href="https://squoosh.app" target="_blank" rel="noopener noreferrer" className="underline text-purple-300 hover:text-purple-200">Squoosh</a> to compress your image.
+                                    </p>
+                                </div>
                             </div>
                         )}
                         <FieldErrorMsg msg={fieldErrors.image} />
@@ -362,7 +560,7 @@ export default function AddPostPage() {
                     {/* ── Submit ─────────────────────────────────────── */}
                     <button
                         type="submit"
-                        disabled={isPending}
+                        disabled={isPending || !!imageSizeError}
                         className="btn-primary w-full justify-center py-3.5 text-base"
                     >
                         {isPending ? (
@@ -378,7 +576,7 @@ export default function AddPostPage() {
                         )}
                     </button>
                 </form>
-            </motion.div>
+            </div>
         </div>
     );
 }

@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { getCachedPosts } from "@/app/actions/postActions";
 import ShayariGrid from "@/app/components/ShayariGrid";
+import Breadcrumb from "@/app/components/Breadcrumb";
+import FAQSection from "@/app/components/FAQSection";
+import { shayariFAQs } from "@/app/data/faqData";
 import Link from "next/link";
 import { Sparkles, TrendingUp, BookOpen, ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -25,16 +28,21 @@ const categoryMeta: Record<string, { hi: string; title: string; description: str
     title: "Motivational Shayari - प्रेरणादायक शायरी | Shayariprime",
     description: "Find the most inspiring Motivational Shayari in Hindi. Words that uplift your spirit and fuel your goals.",
   },
+  mix: {
+    hi: "शुभकामना शायरी",
+    title: "Mix Shayari - शुभकामना शायरी | Shayariprime",
+    description: "Festival, Birthday, and special occasion Shayari in Hindi. Celebrate every moment with heartfelt poetry on Shayariprime.",
+  },
 };
 
 export async function generateMetadata({ searchParams }: { searchParams: Promise<{ category?: string }> }): Promise<Metadata> {
   const params = await searchParams;
   const category = params.category || "all";
   const meta = categoryMeta[category] || categoryMeta.all;
-  const url = category === "all" ? "https://shayariprime.com/" : `https://shayariprime.com/?category=${category}`;
+  const url = category === "all" ? "https://www.shayariprime.com/" : `https://www.shayariprime.com/category/${category}`;
 
   return {
-    title: meta.title,
+    title: { absolute: meta.title },
     description: meta.description,
     keywords: `hindi shayari, ${category} shayari, kavita, poetry, ${meta.hi}`,
     alternates: { canonical: url },
@@ -82,21 +90,45 @@ export default async function HomePage({
     "@context": "https://schema.org",
     "@type": "WebSite",
     "name": "Shayariprime",
-    "url": "https://shayariprime.com",
+    "url": "https://www.shayariprime.com",
     "description": categoryMeta[category || "all"]?.description || categoryMeta.all.description,
-    "potentialAction": {
-      "@type": "SearchAction",
-      "target": "https://shayariprime.com/?category={search_term_string}",
-      "query-input": "required name=search_term_string"
-    }
+    "inLanguage": "hi",
   };
+  // Build the preload URL for the first card image (LCP element)
+  // MUST match getCloudinaryUrl() output exactly or browser downloads image twice!
+  const firstImageUrl = posts[0]?.image
+    ? (posts[0].image.includes("w_400")
+        ? posts[0].image
+        : posts[0].image.includes("cloudinary.com")
+          ? posts[0].image.replace("/upload/", "/upload/w_400,c_fill,g_auto,f_auto,q_60/")
+          : posts[0].image)
+    : null;
 
   return (
     <>
+      {/* Preload LCP image — starts fetch during HTML parse, not after JS hydration */}
+      {firstImageUrl && (
+        <link
+          rel="preload"
+          as="image"
+          href={firstImageUrl}
+          fetchPriority="high"
+        />
+      )}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
+      {/* Breadcrumb — only show when category filter is active */}
+      {category && category !== "all" && (
+        <div className="max-w-7xl mx-auto px-4 pt-2">
+          <Breadcrumb
+            items={[
+              { label: categoryMeta[category]?.hi || category, href: `/category/${category}` },
+            ]}
+          />
+        </div>
+      )}
       {/* Hero */}
       <section className="relative pt-8 pb-12 md:pt-12 md:pb-16 px-4">
         <div className="max-w-4xl mx-auto text-center">
@@ -115,7 +147,7 @@ export default async function HomePage({
             Discover Poetry That Speaks Your Soul
           </p>
           <p className="text-base text-purple-300/50 max-w-2xl mx-auto">
-            Best <Link href="/" className="hover:text-purple-300 transition-colors">Hindi Shayari</Link>, <Link href="/kavita?category=sad" className="hover:text-pink-300 transition-colors">Sad Kavita</Link>, <Link href="/?category=romantic" className="hover:text-pink-300 transition-colors">Romantic Poetry</Link> &amp; Motivational Quotes
+            Best <Link href="/" className="hover:text-purple-300 transition-colors">Hindi Shayari</Link>, <Link href="/kavita/category/sad" className="hover:text-pink-300 transition-colors">Sad Kavita</Link>, <Link href="/category/romantic" className="hover:text-pink-300 transition-colors">Romantic Poetry</Link> &amp; Motivational Quotes
             — hand-picked for Indian hearts
           </p>
 
@@ -152,12 +184,13 @@ export default async function HomePage({
             { label: "💔 Sad", value: "sad" },
             { label: "🌹 Romantic", value: "romantic" },
             { label: "⚡ Motivational", value: "motivational" },
+            { label: "🎉 Mix", value: "mix" },
           ].map((cat) => {
             const active = (category || "all") === cat.value;
             return (
               <Link
                 key={cat.value}
-                href={`/?category=${cat.value}&page=1`}
+                href={cat.value === "all" ? "/" : `/category/${cat.value}`}
                 className="px-4 py-1.5 rounded-full text-sm font-medium transition-all"
                 style={{
                   background: active ? "rgba(124,58,237,0.35)" : "rgba(124,58,237,0.08)",
@@ -198,7 +231,7 @@ export default async function HomePage({
                 {/* Prev */}
                 {page > 1 && (
                   <Link
-                    href={`/?category=${category || "all"}&page=${page - 1}`}
+                    href={category ? `/category/${category}?page=${page - 1}` : `/?page=${page - 1}`}
                     className="w-9 h-9 flex items-center justify-center rounded-full text-purple-300/60 hover:bg-purple-600/20 hover:text-purple-300 transition-all"
                     aria-label="Previous page"
                   >
@@ -215,7 +248,7 @@ export default async function HomePage({
                         <span className="text-purple-300/30 text-xs px-1">…</span>
                       )}
                       <Link
-                        href={`/?category=${category || "all"}&page=${p}`}
+                        href={category ? `/category/${category}?page=${p}` : `/?page=${p}`}
                         className={`w-9 h-9 flex items-center justify-center rounded-full text-sm font-medium transition-all ${p === page
                           ? "bg-purple-600 text-white shadow-lg shadow-purple-600/30"
                           : "text-purple-300/60 hover:bg-purple-600/20 hover:text-purple-300"
@@ -230,7 +263,7 @@ export default async function HomePage({
                 {/* Next */}
                 {page < totalPages && (
                   <Link
-                    href={`/?category=${category || "all"}&page=${page + 1}`}
+                    href={category ? `/category/${category}?page=${page + 1}` : `/?page=${page + 1}`}
                     className="w-9 h-9 flex items-center justify-center rounded-full text-purple-300/60 hover:bg-purple-600/20 hover:text-purple-300 transition-all"
                     aria-label="Next page"
                   >
@@ -257,13 +290,16 @@ export default async function HomePage({
           <h2 className="text-2xl font-bold gradient-text mb-4">Shayariprime – आपका शायरी का घर</h2>
           <p className="text-sm md:text-base leading-relaxed" style={{ color: "var(--color-text-muted)" }}>
             Welcome to Shayariprime — India&apos;s premier destination for beautiful{" "}
-            <Link href="/?category=sad" className="text-purple-400 hover:underline">Sad Shayari</Link>,{" "}
-            <Link href="/?category=romantic" className="text-pink-400 hover:underline">Romantic Poetry</Link>, and{" "}
-            <Link href="/?category=motivational" className="text-yellow-400 hover:underline">Motivational Kavita</Link>.
+            <Link href="/category/sad" className="text-purple-400 hover:underline">Sad Shayari</Link>,{" "}
+            <Link href="/category/romantic" className="text-pink-400 hover:underline">Romantic Poetry</Link>, and{" "}
+            <Link href="/category/motivational" className="text-yellow-400 hover:underline">Motivational Kavita</Link>.
             Every shayari is crafted to touch your heart and express what words often fail to say.
           </p>
         </div>
       </section>
+
+      {/* FAQ Section — SEO-rich accordion with JSON-LD */}
+      <FAQSection faqs={shayariFAQs} variant="shayari" />
     </>
   );
 }
