@@ -69,23 +69,42 @@ export const metadata: Metadata = {
   },
 };
 
-import { Inter, Noto_Serif_Devanagari } from "next/font/google";
+import localFont from "next/font/local";
 
-// ── 2 fonts maximum: 1 for UI, 1 for Hindi poetry ──────────────────────────
-const inter = Inter({
-  subsets: ["latin"],
+// ── 2 self-hosted fonts: 1 for UI, 1 for Hindi poetry (no build-time Google fetch) ──
+const inter = localFont({
+  src: "./fonts/inter-latin-variable.woff2",
+  weight: "100 900",
+  style: "normal",
   display: "swap",
+  preload: true,
   variable: "--font-inter",
-  adjustFontFallback: true, // prevents font-swap CLS by adjusting fallback font metrics
+  adjustFontFallback: "Arial", // prevents font-swap CLS by adjusting fallback font metrics
+  declarations: [
+    {
+      prop: "unicode-range",
+      value:
+        "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
+    },
+  ],
 });
 
-const notoSerifDevanagari = Noto_Serif_Devanagari({
+const notoSerifDevanagari = localFont({
+  src: "./fonts/noto-serif-devanagari-variable.woff2",
+  weight: "100 900",
+  style: "normal",
   // 'swap' ensures text is immediately visible using a fallback font (instant LCP)
-  weight: ["400", "700"],
-  subsets: ["devanagari"],
   display: "swap",
+  preload: true,
   variable: "--font-devanagari",
   adjustFontFallback: false, // Devanagari has no suitable Latin fallback to adjust
+  declarations: [
+    {
+      prop: "unicode-range",
+      value:
+        "U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF, U+11B00-11B09",
+    },
+  ],
 });
 
 export default function RootLayout({
